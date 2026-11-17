@@ -2008,16 +2008,14 @@
             var nextName = $(this).val();
             pendingCreate.name = nextName;
 
-            if (pendingCreate.kind === "variable" || pendingCreate.kind === "enum-variable") {
-                if (pendingCreate.nodeIdType === "s") {
-                    var parentSuffix = buildDefaultNodeIdSuffixFromEditorPath(pendingCreate.parentPath);
-                    var oldAutoSuffix = parentSuffix ? parentSuffix + "." + oldName : oldName;
-                    var nextAutoSuffix = parentSuffix ? parentSuffix + "." + nextName : nextName;
+            if (pendingCreate.nodeIdType === "s") {
+                var parentSuffix = (pendingCreate.parentPath && pendingCreate.parentPath.indexOf("virtual:") === 0) ? "" : buildDefaultNodeIdSuffixFromEditorPath(pendingCreate.parentPath);
+                var oldAutoSuffix = parentSuffix ? parentSuffix + "." + oldName : oldName;
+                var nextAutoSuffix = parentSuffix ? parentSuffix + "." + nextName : nextName;
 
-                    if (!pendingCreate.nodeIdValue || pendingCreate.nodeIdValue === oldAutoSuffix) {
-                        pendingCreate.nodeIdValue = nextAutoSuffix;
-                        $("#opcua-create-nodeid-value").val(nextAutoSuffix);
-                    }
+                if (!pendingCreate.nodeIdValue || pendingCreate.nodeIdValue === oldAutoSuffix) {
+                    pendingCreate.nodeIdValue = nextAutoSuffix;
+                    $("#opcua-create-nodeid-value").val(nextAutoSuffix);
                 }
             }
         }
