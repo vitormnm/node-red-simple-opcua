@@ -409,3 +409,35 @@
     .opcua-method-section-row a {
         flex-shrink: 0;
     }
+
+
+/* Shared alignment for the four main node editors. Modal content is separate. */
+.opcua-standard-form > .form-row:not(.opcua-form-section):not(.opcua-form-full):not(.opcua-form-checkbox) {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+.opcua-standard-form > .form-row:not(.opcua-form-section):not(.opcua-form-full):not(.opcua-form-checkbox) > label {
+    flex: 0 0 150px;
+    width: 150px !important;
+    margin: 0;
+}
+.opcua-standard-form > .form-row:not(.opcua-form-section):not(.opcua-form-full):not(.opcua-form-checkbox) > input:not([type="hidden"]):not([type="checkbox"]),
+.opcua-standard-form > .form-row:not(.opcua-form-section):not(.opcua-form-full):not(.opcua-form-checkbox) > select,
+.opcua-standard-form > .form-row:not(.opcua-form-section):not(.opcua-form-full):not(.opcua-form-checkbox) > .red-ui-typedInput-container {
+    flex: 1 1 0;
+    min-width: 0;
+    width: auto !important;
+    box-sizing: border-box;
+}
+.opcua-standard-form > .form-row > .editor-button,
+.opcua-standard-form > .form-row > .red-ui-button { flex: 0 0 auto; }
+.opcua-form-hint { color: #666; font-size: 0.85em; margin: -6px 0 10px 158px; }
+@media (max-width: 480px) {
+    .opcua-standard-form > .form-row:not(.opcua-form-section):not(.opcua-form-full):not(.opcua-form-checkbox) > label {
+        flex-basis: 120px;
+        width: 120px !important;
+    }
+    .opcua-form-hint { margin-left: 128px; }
+}

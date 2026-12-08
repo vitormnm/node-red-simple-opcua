@@ -15,8 +15,8 @@ function registerServer(node) {
     servers.set(node.id, node);
 }
 
-function registerServerNames(node) {
-    serversNames.set(node, node);
+function registerServerNames(node, serverName) {
+    serversNames.set(node, serverName || node);
 }
 
 

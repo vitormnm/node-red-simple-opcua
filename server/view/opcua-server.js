@@ -18,21 +18,21 @@
     var certificatesData = { trusted: [], rejected: [] };
 
     function syncModalBodyClass() {
-        $("body").toggleClass("opcua-tree-modal-open", 
-            $("#node-input-tree-modal").is(":visible") || 
-            $("#node-input-auth-modal").is(":visible") ||
-            $("#node-input-cert-modal").is(":visible") ||
-            $("#node-input-settings-modal").is(":visible")
+        $("body").toggleClass("opcua-tree-modal-open",
+            $("#node-config-input-tree-modal").is(":visible") ||
+            $("#node-config-input-auth-modal").is(":visible") ||
+            $("#node-config-input-cert-modal").is(":visible") ||
+            $("#node-config-input-settings-modal").is(":visible")
         );
     }
-    function openTreeModal() { $("#node-input-tree-modal").show(); syncModalBodyClass(); }
-    function closeTreeModal() { $("#node-input-tree-modal").hide(); syncModalBodyClass(); }
-    function openAuthModal() { $("#node-input-auth-modal").show(); syncModalBodyClass(); renderAuthEditor(); }
-    function closeAuthModal() { $("#node-input-auth-modal").hide(); syncModalBodyClass(); }
-    function openCertModal() { $("#node-input-cert-modal").show(); syncModalBodyClass(); initCertEditor(); }
-    function closeCertModal() { $("#node-input-cert-modal").hide(); syncModalBodyClass(); }
-    function openSettingsModal() { $("#node-input-settings-modal").show(); syncModalBodyClass(); }
-    function closeSettingsModal() { $("#node-input-settings-modal").hide(); syncModalBodyClass(); }
+    function openTreeModal() { $("#node-config-input-tree-modal").show(); syncModalBodyClass(); }
+    function closeTreeModal() { $("#node-config-input-tree-modal").hide(); syncModalBodyClass(); }
+    function openAuthModal() { $("#node-config-input-auth-modal").show(); syncModalBodyClass(); renderAuthEditor(); }
+    function closeAuthModal() { $("#node-config-input-auth-modal").hide(); syncModalBodyClass(); }
+    function openCertModal() { $("#node-config-input-cert-modal").show(); syncModalBodyClass(); initCertEditor(); }
+    function closeCertModal() { $("#node-config-input-cert-modal").hide(); syncModalBodyClass(); }
+    function openSettingsModal() { $("#node-config-input-settings-modal").show(); syncModalBodyClass(); }
+    function closeSettingsModal() { $("#node-config-input-settings-modal").hide(); syncModalBodyClass(); }
 
     function initCertEditor() {
         selectedCertFolder = "rejected";
@@ -46,8 +46,8 @@
     function fetchCertificates() {
         var filesContainer = $("#opcua-cert-files");
         filesContainer.empty().append('<div class="opcua-tree-empty"><i class="fa fa-spinner fa-spin"></i> Loading certificates...</div>');
-        
-        var currentServerName = $("#node-input-serverName").val() || "";
+
+        var currentServerName = $("#node-config-input-serverName").val() || "";
 
         $.ajax({
             url: "opc-ua-server/certificates",
@@ -69,7 +69,7 @@
     function renderCertificatesList() {
         var filesContainer = $("#opcua-cert-files");
         filesContainer.empty();
-        
+
         var list = certificatesData[selectedCertFolder] || [];
         if (list.length === 0) {
             filesContainer.append('<div class="opcua-tree-empty">No certificates found in this folder.</div>');
@@ -100,13 +100,13 @@
         $("#opcua-selected-cert-name").text(selectedCertName);
         var targetSelect = $("#opcua-cert-target-folder");
         targetSelect.empty();
-        
+
         if (selectedCertFolder === "rejected") {
             targetSelect.append('<option value="trusted">Trusted Certificates</option>');
         } else {
             targetSelect.append('<option value="rejected">Rejected Certificates</option>');
         }
-        
+
         $("#opcua-cert-details").show();
     }
 
@@ -115,7 +115,7 @@
         var targetFolder = $("#opcua-cert-target-folder").val();
         if (!targetFolder) return;
 
-        var currentServerName = $("#node-input-serverName").val() || "";
+        var currentServerName = $("#node-config-input-serverName").val() || "";
         var moveBtn = $("#opcua-cert-move-btn");
         moveBtn.addClass("disabled").append(' <i class="fa fa-spinner fa-spin"></i>');
 
@@ -213,8 +213,8 @@
 
     function syncAuthCredentialFields() {
         reconcileAuthGroupsFromUsers();
-        $("#node-input-groups").val(JSON.stringify(authGroups));
-        $("#node-input-users").val(JSON.stringify(authUsers.map(function (user) {
+        $("#node-config-input-groups").val(JSON.stringify(authGroups));
+        $("#node-config-input-users").val(JSON.stringify(authUsers.map(function (user) {
             return {
                 username: user.username,
                 password: user.password,
@@ -266,7 +266,7 @@
         if (!hasDefaultNamespace) {
             tree.nameSpaces.unshift(normalizeNamespaceDefinition({
                 id: DEFAULT_NAMESPACE_ID,
-                name: $("#node-input-namespaceUri").val() || "urn:node-red:opc-ua-server"
+                name: $("#node-config-input-namespaceUri").val() || "urn:node-red:opc-ua-server"
             }));
         }
 
@@ -426,7 +426,7 @@
     }
 
     function updateTreeField(serializedTree, notifyChange) {
-        var field = $("#node-input-tree");
+        var field = $("#node-config-input-tree");
         var previousValue = field.val();
         field.val(serializedTree);
         if (notifyChange && previousValue !== serializedTree) field.trigger("change");
@@ -438,8 +438,8 @@
         enforceFixedNodeIdsInObjectTypeModels(editorState);
         var json = prettyTree(editorState);
         updateTreeField(json, false);
-        $("#node-input-tree-editor").typedInput("value", json);
-        if (notifyChange) $("#node-input-tree").trigger("change");
+        $("#node-config-input-tree-editor").typedInput("value", json);
+        if (notifyChange) $("#node-config-input-tree").trigger("change");
         isSyncing = false;
     }
 
@@ -734,7 +734,7 @@
         var type = $("#opcua-detail-nodeid-type").val();
         var rawVal = $("#opcua-detail-nodeid-value").val();
         var nsId = getNodeNamespaceId(path);
-        
+
         var customNodeId = "";
         if (rawVal) {
             if (type === "i") {
@@ -915,7 +915,7 @@
         _renderTreePending = true;
         setTimeout(function () {
             _renderTreePending = false;
-            var list = document.getElementById("node-input-object-list");
+            var list = document.getElementById("node-config-input-object-list");
             if (!list) return;
             var frag = document.createDocumentFragment();
             var roots = getTopLevelPaths();
@@ -1254,7 +1254,7 @@
             });
             panel.append('<div class="form-row"><label></label><a href="#" class="editor-button editor-button-small" id="opcua-enum-add-state"><i class="fa fa-plus"></i> Add state</a></div>');
             panel.append('<div class="form-row"><label style="width:90px;">Actions</label><div><a href="#" id="opcua-detail-edit" class="editor-button editor-button-small"><i class="fa fa-pencil"></i> Edit</a> <a href="#" id="opcua-detail-remove" class="editor-button editor-button-small"><i class="fa fa-trash"></i> Remove</a></div></div>');
-            
+
             $("#opcua-detail-name").val(item.name || "");
             $("#opcua-detail-description").val(item.description || "");
             namespaceOptions.forEach(function (option) {
@@ -1694,7 +1694,7 @@
         }
     }
 
-    $(document).on("change", "#node-input-tree", function () {
+    $(document).on("change", "#node-config-input-tree", function () {
         var jsonText = $(this).val();
         if (!jsonText) {
             editorState = normalizeTree({ objects: [], folders: [], objectsTypes: [], nameSpaces: [] });
@@ -1772,10 +1772,10 @@
         event.preventDefault();
         var path = $(this).attr("data-path");
         selectNode(path);
-        
+
         var contextMenu = $("#opcua-tree-context-menu");
         contextMenu.find("a").hide();
-        
+
         if (path.indexOf("virtual:") === 0) {
             if (path === "virtual:Objects") {
                 contextMenu.find('[data-action="add-folder"]').show();
@@ -1819,7 +1819,7 @@
                 contextMenu.find('[data-action="remove"]').show();
             }
         }
-        
+
         contextMenu.css({ left: event.clientX + "px", top: event.clientY + "px" }).show();
     });
 
@@ -1973,7 +1973,7 @@
         updateNode(selectedPath, { name: nextName });
         var namespaceItem = getAtPath(editorState, selectedPath);
         if (normalizeNamespaceId(namespaceItem && namespaceItem.id) === DEFAULT_NAMESPACE_ID) {
-            $("#node-input-namespaceUri").val(nextName);
+            $("#node-config-input-namespaceUri").val(nextName);
         }
     });
     $(document).on("input", "#opcua-detail-description", function () { updateNode(selectedPath, { description: $(this).val() }); });
@@ -2100,8 +2100,8 @@
         removeAuthUser(Number($(this).attr("data-index")));
     });
 
-    RED.nodes.registerType("opc-ua-server", {
-        category: "network",
+    RED.nodes.registerType("opcua-server-config", {
+        category: "config",
         color: "#d9edf7",
         credentials: { username: { type: "text" }, password: { type: "password" }, users: { type: "text" }, groups: { type: "text" } },
         defaults: {
@@ -2123,27 +2123,27 @@
         inputs: 1,
         outputs: 1,
         icon: "opcua.svg",
-        label: function () { return this.name || this.serverName || "opc-ua-server"; },
+        label: function () { return this.name || this.serverName || "opcua-server-config"; },
         oneditprepare: function () {
             var node = this;
-            if (!$("#node-input-minSessionTimeout").val()) {
-                $("#node-input-minSessionTimeout").val(100);
+            if (!$("#node-config-input-minSessionTimeout").val()) {
+                $("#node-config-input-minSessionTimeout").val(100);
             }
-            if (!$("#node-input-defaultSessionTimeout").val()) {
-                $("#node-input-defaultSessionTimeout").val(30000);
+            if (!$("#node-config-input-defaultSessionTimeout").val()) {
+                $("#node-config-input-defaultSessionTimeout").val(30000);
             }
-            if (!$("#node-input-maxSessionTimeout").val()) {
-                $("#node-input-maxSessionTimeout").val(3000000);
+            if (!$("#node-config-input-maxSessionTimeout").val()) {
+                $("#node-config-input-maxSessionTimeout").val(3000000);
             }
             editorState = cloneTree(normalizeTree(parseTree(node.tree)));
-            authGroups = normalizeAuthGroups($("#node-input-groups").val());
-            authUsers = normalizeAuthUsers($("#node-input-users").val());
+            authGroups = normalizeAuthGroups($("#node-config-input-groups").val());
+            authUsers = normalizeAuthUsers($("#node-config-input-users").val());
             var defaultNamespaceEntry = (editorState.nameSpaces || []).find(function (item) { return normalizeNamespaceId(item.id) === DEFAULT_NAMESPACE_ID; });
             if (defaultNamespaceEntry && defaultNamespaceEntry.name) {
-                $("#node-input-namespaceUri").val(defaultNamespaceEntry.name);
+                $("#node-config-input-namespaceUri").val(defaultNamespaceEntry.name);
             }
             syncAuthCredentialFields();
-            $("#node-input-securityPolicy").typedInput({
+            $("#node-config-input-securityPolicy").typedInput({
                 types: [
                     {
                         value: "securityPolicy",
@@ -2159,7 +2159,7 @@
                     }
                 ]
             });
-            $("#node-input-securityMode").typedInput({
+            $("#node-config-input-securityMode").typedInput({
                 types: [
                     {
                         value: "securityMode",
@@ -2173,35 +2173,35 @@
                 ]
             });
             updateTreeField(prettyTree(editorState), false);
-            $("#node-input-tree-editor").typedInput({ type: "json", types: ["json"] });
-            $("#node-input-tree-editor").typedInput("value", prettyTree(editorState));
-            $("#node-input-tree-editor").on("change", function () {
+            $("#node-config-input-tree-editor").typedInput({ type: "json", types: ["json"] });
+            $("#node-config-input-tree-editor").typedInput("value", prettyTree(editorState));
+            $("#node-config-input-tree-editor").on("change", function () {
                 if (isSyncing) return;
                 var val = $(this).typedInput("value");
-                $("#node-input-tree").val(val).trigger("change");
+                $("#node-config-input-tree").val(val).trigger("change");
             });
 
             treeSearchValue = ""; treeSearchTerm = ""; selectedPath = "";
-            $("#node-input-tree-search").val(""); $("#node-input-tree-search-clear").hide();
+            $("#node-config-input-tree-search").val(""); $("#node-config-input-tree-search-clear").hide();
             renderVisualEditor();
             renderAuthEditor();
 
-            $("#node-input-open-tree-modal").off("click").on("click", function (event) { event.preventDefault(); openTreeModal(); });
-            $("#node-input-close-tree-modal").off("click").on("click", function (event) { event.preventDefault(); closeTreeModal(); });
-            $("#node-input-tree-modal").off("click").on("click", function (event) { if (event.target === this) closeTreeModal(); });
-            $("#node-input-open-auth-modal").off("click").on("click", function (event) { event.preventDefault(); openAuthModal(); });
-            $("#node-input-close-auth-modal").off("click").on("click", function (event) { event.preventDefault(); closeAuthModal(); });
-            $("#node-input-auth-modal").off("click").on("click", function (event) { if (event.target === this) closeAuthModal(); });
-            $("#node-input-add-auth-group").off("click").on("click", function (event) { event.preventDefault(); addAuthGroup(); });
-            $("#node-input-add-auth-user").off("click").on("click", function (event) { event.preventDefault(); addAuthUser(); });
+            $("#node-config-input-open-tree-modal").off("click").on("click", function (event) { event.preventDefault(); openTreeModal(); });
+            $("#node-config-input-close-tree-modal").off("click").on("click", function (event) { event.preventDefault(); closeTreeModal(); });
+            $("#node-config-input-tree-modal").off("click").on("click", function (event) { if (event.target === this) closeTreeModal(); });
+            $("#node-config-input-open-auth-modal").off("click").on("click", function (event) { event.preventDefault(); openAuthModal(); });
+            $("#node-config-input-close-auth-modal").off("click").on("click", function (event) { event.preventDefault(); closeAuthModal(); });
+            $("#node-config-input-auth-modal").off("click").on("click", function (event) { if (event.target === this) closeAuthModal(); });
+            $("#node-config-input-add-auth-group").off("click").on("click", function (event) { event.preventDefault(); addAuthGroup(); });
+            $("#node-config-input-add-auth-user").off("click").on("click", function (event) { event.preventDefault(); addAuthUser(); });
 
-            $("#node-input-open-cert-modal").off("click").on("click", function (event) { event.preventDefault(); openCertModal(); });
-            $("#node-input-close-cert-modal").off("click").on("click", function (event) { event.preventDefault(); closeCertModal(); });
-            $("#node-input-cert-modal").off("click").on("click", function (event) { if (event.target === this) closeCertModal(); });
+            $("#node-config-input-open-cert-modal").off("click").on("click", function (event) { event.preventDefault(); openCertModal(); });
+            $("#node-config-input-close-cert-modal").off("click").on("click", function (event) { event.preventDefault(); closeCertModal(); });
+            $("#node-config-input-cert-modal").off("click").on("click", function (event) { if (event.target === this) closeCertModal(); });
 
-            $("#node-input-open-settings-modal").off("click").on("click", function (event) { event.preventDefault(); openSettingsModal(); });
-            $("#node-input-close-settings-modal").off("click").on("click", function (event) { event.preventDefault(); closeSettingsModal(); });
-            $("#node-input-settings-modal").off("click").on("click", function (event) { if (event.target === this) closeSettingsModal(); });
+            $("#node-config-input-open-settings-modal").off("click").on("click", function (event) { event.preventDefault(); openSettingsModal(); });
+            $("#node-config-input-close-settings-modal").off("click").on("click", function (event) { event.preventDefault(); closeSettingsModal(); });
+            $("#node-config-input-settings-modal").off("click").on("click", function (event) { if (event.target === this) closeSettingsModal(); });
 
             $("#opcua-cert-folders").off("click", ".opcua-cert-item").on("click", ".opcua-cert-item", function () {
                 $("#opcua-cert-folders .opcua-cert-item").removeClass("is-selected");
@@ -2224,15 +2224,15 @@
                 moveCertificate();
             });
 
-            $("#node-input-tree-search").off("input").on("input", debounce(function () {
+            $("#node-config-input-tree-search").off("input").on("input", debounce(function () {
                 treeSearchValue = $(this).val(); treeSearchTerm = normalizeSearchTerm(treeSearchValue);
-                $("#node-input-tree-search-clear").toggle(!!treeSearchTerm); renderTree();
+                $("#node-config-input-tree-search-clear").toggle(!!treeSearchTerm); renderTree();
             }, 200));
-            $("#node-input-tree-search-clear").off("click").on("click", function (event) {
+            $("#node-config-input-tree-search-clear").off("click").on("click", function (event) {
                 event.preventDefault(); treeSearchValue = ""; treeSearchTerm = "";
-                $("#node-input-tree-search").val(""); $(this).hide(); renderTree();
+                $("#node-config-input-tree-search").val(""); $(this).hide(); renderTree();
             });
-            $("#node-input-namespaceUri").off("input.opcuaNamespaceDefault").on("input.opcuaNamespaceDefault", function () {
+            $("#node-config-input-namespaceUri").off("input.opcuaNamespaceDefault").on("input.opcuaNamespaceDefault", function () {
                 var namespaceEntry = (editorState.nameSpaces || []).find(function (item) { return normalizeNamespaceId(item.id) === DEFAULT_NAMESPACE_ID; });
                 if (!namespaceEntry) return;
                 namespaceEntry.name = $(this).val() || "urn:node-red:opc-ua-server";
@@ -2242,34 +2242,34 @@
             });
             $(document).off("keydown.opcuaTreeModal").on("keydown.opcuaTreeModal", function (event) {
                 if (event.key !== "Escape") return;
-                if ($("#node-input-auth-modal").is(":visible")) {
+                if ($("#node-config-input-auth-modal").is(":visible")) {
                     closeAuthModal();
                     return;
                 }
-                if ($("#node-input-cert-modal").is(":visible")) {
+                if ($("#node-config-input-cert-modal").is(":visible")) {
                     closeCertModal();
                     return;
                 }
                 closeTreeModal();
             });
 
-            $("#node-input-add-object").off("click").on("click", function (event) { event.preventDefault(); addItem("objects", "object"); syncStateToJson(true); renderVisualEditor(); });
-            $("#node-input-add-folder").off("click").on("click", function (event) { event.preventDefault(); addItem("folders", "folder"); syncStateToJson(true); renderVisualEditor(); });
-            $("#node-input-add-object-type").off("click").on("click", function (event) { event.preventDefault(); addItem("objectsTypes", "objectTypeDefinition"); syncStateToJson(true); renderVisualEditor(); });
-            $("#node-input-add-enumeration").off("click").on("click", function (event) { event.preventDefault(); addItem("enumerations", "enumeration"); syncStateToJson(true); renderVisualEditor(); });
-            $("#node-input-add-namespace").off("click").on("click", function (event) { event.preventDefault(); addItem("nameSpaces", "namespace"); syncStateToJson(true); renderVisualEditor(); });
-            $("#node-input-expand-all").off("click").on("click", function (event) {
+            $("#node-config-input-add-object").off("click").on("click", function (event) { event.preventDefault(); addItem("objects", "object"); syncStateToJson(true); renderVisualEditor(); });
+            $("#node-config-input-add-folder").off("click").on("click", function (event) { event.preventDefault(); addItem("folders", "folder"); syncStateToJson(true); renderVisualEditor(); });
+            $("#node-config-input-add-object-type").off("click").on("click", function (event) { event.preventDefault(); addItem("objectsTypes", "objectTypeDefinition"); syncStateToJson(true); renderVisualEditor(); });
+            $("#node-config-input-add-enumeration").off("click").on("click", function (event) { event.preventDefault(); addItem("enumerations", "enumeration"); syncStateToJson(true); renderVisualEditor(); });
+            $("#node-config-input-add-namespace").off("click").on("click", function (event) { event.preventDefault(); addItem("nameSpaces", "namespace"); syncStateToJson(true); renderVisualEditor(); });
+            $("#node-config-input-expand-all").off("click").on("click", function (event) {
                 event.preventDefault();
                 function walk(path) { expansionState[path] = true; getChildrenByPath(path).forEach(walk); }
                 getTopLevelPaths().forEach(walk); renderTree();
             });
-            $("#node-input-collapse-all").off("click").on("click", function (event) { event.preventDefault(); expansionState = {}; renderTree(); });
+            $("#node-config-input-collapse-all").off("click").on("click", function (event) { event.preventDefault(); expansionState = {}; renderTree(); });
             syncStateToJson(false);
         },
         oneditsave: function () {
-            var editorValue = $("#node-input-tree-editor").typedInput("value");
-            $("#node-input-tree").val(editorValue);
-            var jsonText = $("#node-input-tree").val().trim();
+            var editorValue = $("#node-config-input-tree-editor").typedInput("value");
+            $("#node-config-input-tree").val(editorValue);
+            var jsonText = $("#node-config-input-tree").val().trim();
             try { editorState = cloneTree(normalizeTree(parseTree(jsonText, true))); }
             catch (error) { RED.notify("Invalid OPC UA tree JSON: " + error.message, "error"); return; }
             if (pendingPasswordHashes > 0) { RED.notify("Wait for password hashing to finish before saving.", "warning"); return; }

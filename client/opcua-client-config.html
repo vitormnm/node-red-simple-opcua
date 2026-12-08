@@ -1,3 +1,4 @@
+<link rel="stylesheet" type="text/css" href="opcua-client-resource/style.css">
 <script type="text/javascript">
     (function () {
         function toggleCredentials() {
@@ -157,8 +158,9 @@
 </script>
 
 <script type="text/html" data-template-name="opcua-client-config">
+<div class="opcua-standard-form">
     <!-- Connection Section -->
-    <div class="form-row" style="margin-top: 10px; margin-bottom: 10px;">
+    <div class="form-row opcua-form-section" style="margin-top: 10px; margin-bottom: 10px;">
         <span style="font-weight: bold;"><i class="fa fa-plug"></i> Connection Settings</span>
         <hr style="margin-top: 5px; margin-bottom: 10px; border: 0; border-top: 1px solid #ccc;"/>
     </div>
@@ -176,7 +178,7 @@
     </div>
 
     <!-- Security Section -->
-    <div class="form-row" style="margin-top: 20px; margin-bottom: 10px;">
+    <div class="form-row opcua-form-section" style="margin-top: 20px; margin-bottom: 10px;">
         <span style="font-weight: bold;"><i class="fa fa-shield"></i> Security & Authentication</span>
         <hr style="margin-top: 5px; margin-bottom: 10px; border: 0; border-top: 1px solid #ccc;"/>
     </div>
@@ -220,7 +222,7 @@
     </div>
 
     <!-- Client Settings Section -->
-    <div class="form-row" style="margin-top: 20px; margin-bottom: 10px;">
+    <div class="form-row opcua-form-section" style="margin-top: 20px; margin-bottom: 10px;">
         <span style="font-weight: bold;"><i class="fa fa-cog"></i> Client Settings</span>
         <hr style="margin-top: 5px; margin-bottom: 10px; border: 0; border-top: 1px solid #ccc;"/>
     </div>
@@ -232,18 +234,18 @@
         <label for="node-config-input-defaultTransactionTimeout"><i class="fa fa-clock-o"></i> Transaction Timeout (ms)</label>
         <input type="number" id="node-config-input-defaultTransactionTimeout" placeholder="15000">
     </div>
-    <div class="form-row" style="display: flex; align-items: center;">
+    <div class="form-row opcua-form-checkbox" style="display: flex; align-items: center;">
         <label for="node-config-input-keepSessionAlive" style="width: auto; margin-right: 10px;"><i class="fa fa-heartbeat"></i> Keep Session Alive</label>
         <input type="checkbox" id="node-config-input-keepSessionAlive" style="width: auto; margin: 0;">
     </div>
-    <div class="form-row" style="display: flex; align-items: center; margin-bottom: 5px;">
+    <div class="form-row opcua-form-checkbox" style="display: flex; align-items: center; margin-bottom: 5px;">
         <label for="node-config-input-endpointMustExist" style="width: auto; margin-right: 10px;"><i class="fa fa-exclamation-circle"></i> Endpoint Must Exist</label>
         <input type="checkbox" id="node-config-input-endpointMustExist" style="width: auto; margin: 0;">
     </div>
     <div style="font-size: 0.85em; color: #666; margin-left: 20px; margin-top: -5px; margin-bottom: 10px;">
         Verify that the server endpoint matches the requested security policy and mode before connecting.
     </div>
-    <div class="form-row" style="display: flex; align-items: center;">
+    <div class="form-row opcua-form-checkbox" style="display: flex; align-items: center;">
         <label for="node-config-input-autoReconnect" style="width: auto; margin-right: 10px;"><i class="fa fa-refresh"></i> Automatic Reconnect</label>
         <input type="checkbox" id="node-config-input-autoReconnect" style="width: auto; margin: 0;">
     </div>
@@ -258,24 +260,23 @@
     <div class="form-row opcua-client-reconnect-row">
         <label for="node-config-input-maxRetry"><i class="fa fa-repeat"></i> Max Retries</label>
         <input type="number" id="node-config-input-maxRetry" placeholder="-1">
-        <div style="font-size: 0.85em; color: #666; margin-left: 110px; margin-top: 2px;">
-            -1: Retry indefinitely. 0: Do not attempt to reconnect.
-        </div>
     </div>
+    <div class="opcua-form-hint opcua-client-reconnect-row">-1: Retry indefinitely. 0: Do not attempt to reconnect.</div>
 
     <!-- Node Settings Section -->
-    <div class="form-row" style="margin-top: 20px; margin-bottom: 10px;">
+    <div class="form-row opcua-form-section" style="margin-top: 20px; margin-bottom: 10px;">
         <span style="font-weight: bold;"><i class="fa fa-sliders"></i> Node Settings</span>
         <hr style="margin-top: 5px; margin-bottom: 10px; border: 0; border-top: 1px solid #ccc;"/>
     </div>
-    <div class="form-row" style="display: flex; align-items: center; margin-bottom: 5px;">
+    <div class="form-row opcua-form-checkbox" style="display: flex; align-items: center; margin-bottom: 5px;">
         <label for="node-config-input-logErrors" style="width: auto; margin-right: 10px;"><i class="fa fa-list"></i> Log errors to Node-RED system log</label>
         <input type="checkbox" id="node-config-input-logErrors" style="width: auto; margin: 0;">
     </div>
-    <div class="form-row" style="display: flex; align-items: center;">
+    <div class="form-row opcua-form-checkbox" style="display: flex; align-items: center;">
         <label for="node-config-input-emitErrorOnConnectionLoss" style="width: auto; margin-right: 10px;"><i class="fa fa-exclamation-triangle"></i> Send message on connection loss / timeout</label>
         <input type="checkbox" id="node-config-input-emitErrorOnConnectionLoss" style="width: auto; margin: 0;">
     </div>
+</div>
 </script>
 
 <script type="text/html" data-help-name="opcua-client-config">

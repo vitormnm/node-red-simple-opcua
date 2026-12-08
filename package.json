@@ -1,6 +1,6 @@
 {
   "name": "@vitormnm/node-red-simple-opcua",
-  "version": "1.12.1",
+  "version": "2.0.0",
   "publishConfig": {
     "access": "public"
   },
@@ -9,8 +9,8 @@
   "node-red": {
     "version": ">=3.0.0",
     "nodes": {
-      "opc-ua-server": "server/opcua-server.js",
-      "opcua-server-io": "server/opcua-server-io.js",
+      "opcua-server-config": "server/opcua-server-config.js",
+      "opcua-server": "server/opcua-server.js",
       "opcua-client-config": "client/opcua-client-config.js",
       "opcua-client": "client/opcua-client.js"
     }
@@ -19,7 +19,7 @@
     "test": ""
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=22.13.0"
   },
   "author": {
     "name": "Vitor Mião",
@@ -33,7 +33,7 @@
     "opcua-server"
   ],
   "dependencies": {
-    "node-opcua": "2.183.1"
+    "node-opcua": "2.191.0"
   },
   "repository": {
     "type": "git",

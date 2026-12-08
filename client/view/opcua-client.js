@@ -996,6 +996,7 @@
     }
 
     RED.nodes.registerType("opcua-client", {
+        paletteLabel: "opcua\u00a0client",
         category: "network",
         color: "#d9edf7",
         defaults: {

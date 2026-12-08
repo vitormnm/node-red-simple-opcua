@@ -3,6 +3,7 @@
 <script type="text/javascript" src="opcua-client-resource/script.js"></script>
 
 <script type="text/html" data-template-name="opcua-client">
+<div class="opcua-standard-form">
     <div class="form-row">
         <label for="node-input-name"><i class="fa fa-tag"></i> Name</label>
         <input type="text" id="node-input-name" placeholder="opcua-client">
@@ -26,7 +27,7 @@
         </select>
     </div>
 
-    <div class="form-row opcua-client-recursive-row" style="display:none;">
+    <div class="form-row opcua-form-checkbox opcua-client-recursive-row" style="display:none;">
         <label for="node-input-readValuesRecursive" style="width: auto; margin-right: 10px;">
             <i class="fa fa-eye"></i> Read tag values recursively
         </label>
@@ -95,14 +96,14 @@
         <input type="hidden" id="node-input-historyEndTimeType">
     </div>
 
-    <div class="form-row opcua-client-selection-row" style="margin-bottom:0;">
+    <div class="form-row opcua-form-section opcua-client-selection-row" style="margin-bottom:0;">
         <label style="width:auto;"><i class="fa fa-tags"></i> Selected items</label>
     </div>
-    <div class="form-row opcua-client-selection-row">
-        <label style="width:auto;"></label>
+    <div class="form-row opcua-form-full opcua-client-selection-row">
         <div id="node-input-selected-tags" class="opcua-client-tag-box"></div>
     </div>
 
+</div>
 </script>
 
 <style>

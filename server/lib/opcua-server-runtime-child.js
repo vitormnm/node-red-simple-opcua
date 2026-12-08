@@ -26,6 +26,47 @@ class OpcUaServerProcess {
         this.parser = new OpcUaServerConfigParser(this.node);
         this.lifecyclePromise = null;
         this.isRunning = false;
+        this.pendingUpdatePromise = null;
+        this.pendingUpdates = 0;
+    }
+
+    emitServerState(status, error) {
+        const data = { status, ready: status === "running", server: this.node.serverName || "" };
+        if (status === "running" && this.runtime) data.endpoint = this.runtime.getEndpointUrl();
+        if (error) data.error = String(error.message || error);
+        process.send({ type: "serverState", data, nodeId: this.node.id });
+    }
+
+    queueUpdate(payload, nodeId) {
+        this.pendingUpdates += 1;
+        this.emitServerState("updating");
+        const previous = this.pendingUpdatePromise || Promise.resolve();
+        const operation = previous.catch(() => {}).then(() => {
+            this.updateError = null;
+            return this.update(payload, nodeId);
+        });
+        this.pendingUpdatePromise = operation;
+        operation.then((result) => {
+            this.pendingUpdates -= 1;
+            if (this.pendingUpdates === 0) {
+                this.pendingUpdatePromise = null;
+                this.emitServerState(result === true ? "running" : "error", result === true ? null : this.updateError);
+            }
+        }, (error) => {
+            this.pendingUpdates -= 1;
+            if (this.pendingUpdates === 0) {
+                this.pendingUpdatePromise = null;
+                this.emitServerState("error", error);
+            }
+        });
+        return operation;
+    }
+
+    async waitForOperations() {
+        await this.ensureReady();
+        const pending = this.pendingUpdatePromise;
+        if (pending) await pending;
+        this.runtime.ensureReady();
     }
 
     /**
@@ -87,6 +128,8 @@ class OpcUaServerProcess {
 
             this.isRunning = true;
 
+            if (this.pendingUpdates === 0) this.emitServerState("running");
+
             const endpointUrl = this.runtime.getEndpointUrl();
 
             process.send({
@@ -112,9 +155,11 @@ class OpcUaServerProcess {
                 nodeId: nodeId
             });
 
+            return true;
 
         } catch (error) {
             this.isRunning = false;
+            this.emitServerState("error", error);
             console.error("Failed to start OPC UA server:", error);
 
             process.send({
@@ -142,6 +187,7 @@ class OpcUaServerProcess {
                 },
                 nodeId: nodeId
             });
+            return false;
         }
     }
 
@@ -297,7 +343,7 @@ class OpcUaServerProcess {
                 if (failed.length) {
                     process.send({
                         type: "partialError",
-                        error: "Some tags could not be read: " + failed.map(f => f.path).join(", "),
+                        error: "Some tags could not be read: " + failed.map(f => f.path + " (" + f.status + ")").join(", "),
                         failed: failed,
                         originalMsg: msg,
                         nodeId: nodeId
@@ -310,7 +356,7 @@ class OpcUaServerProcess {
                 const { identifier, message } = result.directError;
                 process.send({
                     type: "partialError",
-                    error: "Some tags could not be read: " + identifier,
+                    error: "Some tags could not be read: " + identifier + " (" + message + ")",
                     failed: [{ name: "", path: identifier, status: message }],
                     originalMsg: msg,
                     nodeId: nodeId
@@ -589,7 +635,7 @@ class OpcUaServerProcess {
                 if (failed.length) {
                     process.send({
                         type: "partialError",
-                        error: "Some tags could not be written: " + failed.map(f => f.path).join(", "),
+                        error: "Some tags could not be written: " + failed.map(f => f.path + " (" + f.status + ")").join(", "),
                         failed: failed,
                         originalMsg: msg,
                         nodeId
@@ -602,7 +648,7 @@ class OpcUaServerProcess {
                 const { identifier, message } = directError;
                 process.send({
                     type: "partialError",
-                    error: "Some tags could not be written: " + identifier,
+                    error: "Some tags could not be written: " + identifier + " (" + message + ")",
                     failed: [{ name: "", path: identifier, status: message }],
                     originalMsg: msg,
                     nodeId
@@ -813,8 +859,10 @@ class OpcUaServerProcess {
                 nodeId: nodeId
             });
 
+            return true;
 
         } catch (error) {
+            this.updateError = error;
 
 
             process.send({
@@ -842,6 +890,7 @@ class OpcUaServerProcess {
                 },
                 nodeId: nodeId
             });
+            return false;
         }
     }
 
@@ -1305,23 +1354,23 @@ process.on("message", async (msg) => {
                 break;
 
             case "updateServer":
-                await serverProcess.update(msg.msg.payload, msg.nodeId);
+                await serverProcess.queueUpdate(msg.msg.payload, msg.nodeId);
                 break;
 
             case "writeTagServer":
-
+                await serverProcess.waitForOperations();
                 serverProcess.writeFromPayload(msg.msg, msg.nodeId)
                 break;
 
             case "writeEventServer":
-
+                await serverProcess.waitForOperations();
                 serverProcess.writeEventFromPayload(msg.msg, msg.nodeId)
                 break;
 
 
 
             case "readTagServer":
-
+                await serverProcess.waitForOperations();
                 serverProcess.readFromPayload(msg.msg, msg.nodeId)
                 break;
 
@@ -1343,7 +1392,7 @@ process.on("message", async (msg) => {
 
             case "buildServerSnapshot":
                 try {
-                    await serverProcess.ensureReady();
+                    await serverProcess.waitForOperations();
                     OpcUaServerStatusNode(serverProcess.node, msg.msg, msg.nodeId);
                 } catch (error) {
                     process.send({
@@ -1361,6 +1410,7 @@ process.on("message", async (msg) => {
                 eventsServer(serverProcess.node, msg.node, msg.nodeId)
                 break;
             case "readActiveAlarms":
+                await serverProcess.waitForOperations();
                 serverProcess.readActiveAlarms(msg.msg, msg.nodeId)
                 break;
             case "readActiveSessions":
@@ -1383,7 +1433,10 @@ process.on("message", async (msg) => {
 
         process.send({
             type: "error",
-            data: error.message
+            data: { fill: "red", shape: "ring", text: "server unavailable" },
+            error: error.message,
+            originalMsg: msg.msg,
+            nodeId: msg.nodeId
         });
     }
 });

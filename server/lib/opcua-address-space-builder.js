@@ -147,7 +147,8 @@ class OpcUaAddressSpaceBuilder {
         if (record.type === "Int64" || record.type === "UInt64") {
             const convertToNumber = (v) => {
                 const num = Number(v);
-                return Number.isFinite(num) ? num : v;
+                // JSON numbers cannot represent every 64-bit integer exactly.
+                return Number.isSafeInteger(num) ? num : String(v);
             };
             if (record.isArray) {
                 val = this.recursiveMap(val, convertToNumber, record.type);
@@ -309,11 +310,16 @@ class OpcUaAddressSpaceBuilder {
             path,
             this.buildEntryDefinition("objectTypeInstance", instanceConfig, path, parentPath, relationship)
         );
-        // Variables, methods and nested objectsTypes inherited from the type definition
-        // are instantiated automatically by node-opcua when addObject({ typeDefinition })
-        // is called. We must NOT add them as independent desiredEntries — that would
-        // create duplicate nodes on top of the ones the lib already created.
-        // Only extra children defined directly on the instance (not inherited) are added here.
+        const typeConfig = objectTypeConfigs.get(instanceConfig.objectsType);
+        if (typeConfig) {
+            const typeNodeId = typeConfig.nodeId || ("ns=2;s=" + typeConfig.name);
+            const namespace = this.getNamespaceForConfig(instanceConfig);
+            const instanceNodeId = this.resolveNodeId(instanceConfig, path, namespace);
+            this.collectInheritedEntries(desiredEntries, typeConfig, path,
+                this.extractNodeIdStringValue(typeNodeId), this.extractNodeIdStringValue(instanceNodeId));
+        }
+
+        // Children declared directly on the instance are collected separately.
         const instanceOnlyConfig = {
             folders: Array.isArray(instanceConfig.folders) ? instanceConfig.folders : [],
             objects: Array.isArray(instanceConfig.objects) ? instanceConfig.objects : [],
@@ -326,6 +332,30 @@ class OpcUaAddressSpaceBuilder {
             skipAlarms: false,
             preserveCollectionNames: false
         }));
+    }
+
+    collectInheritedEntries(desiredEntries, config, parentPath, typePrefix, instancePrefix) {
+        const collect = (kind, item, relationship) => {
+            const path = this.buildPath(parentPath, item.name);
+            const rewritten = Object.assign({}, item, {
+                nodeId: this.rewriteInheritedNodeId(item.nodeId, typePrefix, instancePrefix)
+            });
+            if (kind === "alarm") {
+                rewritten.variableNodeId = this.rewriteInheritedAlarmVariableRef(
+                    item.variableNodeId, typePrefix, instancePrefix, parentPath
+                );
+            }
+            desiredEntries.set(path, this.buildEntryDefinition(kind, rewritten, path, parentPath, relationship));
+            if (kind === "folder" || kind === "object") {
+                this.collectInheritedEntries(desiredEntries, item, path, typePrefix, instancePrefix);
+            }
+        };
+
+        (config.variables || []).forEach((item) => collect("variable", item, "componentOf"));
+        (config.methods || []).forEach((item) => collect("method", item, "componentOf"));
+        (config.folders || []).forEach((item) => collect("folder", item, "componentOf"));
+        (config.objects || []).forEach((item) => collect("object", item, "componentOf"));
+        (config.alarms || []).forEach((item) => collect("alarm", item, "componentOf"));
     }
 
     expandObjectTypeInstanceConfig(instanceConfig, objectTypeConfigs, stack) {
@@ -634,6 +664,10 @@ class OpcUaAddressSpaceBuilder {
                 if (record) {
                     record.setRuntimeValue(desired.config.value);
                 }
+            }
+            if (existing.kind === "objectTypeDefinition") {
+                const typeEntry = this.objectTypeStore.get(desired.config.name);
+                if (typeEntry) typeEntry.config = desired.config;
             }
         });
     }

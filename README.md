@@ -2,6 +2,8 @@ OPC UA client and server with a simple graphical interface for Node-RED.
 
 This package provides a simplified, highly parameterized set of nodes to establish OPC UA Servers and Clients in Node-RED without complex coding.
 
+Requires Node.js 22.13.0 or later and Node-RED 3.0.0 or later.
+
 ---
 
 ## Features Overview

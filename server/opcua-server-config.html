@@ -1,0 +1,286 @@
+<link rel="stylesheet" type="text/css" href="opcua-client-resource/style.css">
+<script type="text/html" data-template-name="opcua-server-config">
+<div class="opcua-standard-form">
+    <div class="form-row">
+        <label for="node-config-input-name"><i class="fa fa-tag"></i> Name</label>
+        <input type="text" id="node-config-input-name" placeholder="opc-ua-server">
+    </div>
+    <div class="form-row">
+        <label for="node-config-input-serverName"><i class="fa fa-server"></i> Server name</label>
+        <input type="text" id="node-config-input-serverName" placeholder="Node-RED OPC UA Server">
+    </div>
+    <div class="form-row">
+        <label for="node-config-input-port"><i class="fa fa-plug"></i> Port</label>
+        <input type="number" id="node-config-input-port" min="1" placeholder="4840">
+    </div>
+    <div class="form-row">
+        <label style="width: auto;"><i class="fa fa-cogs"></i> Settings</label>
+        <a href="#" id="node-config-input-open-settings-modal" class="editor-button"><i class="fa fa-cog"></i> Open server settings</a>
+    </div>
+    <div class="form-row">
+        <label style="width: auto;"><i class="fa fa-shield"></i> Security</label>
+        <a href="#" id="node-config-input-open-auth-modal" class="editor-button"><i class="fa fa-lock"></i> Manage security and users</a>
+    </div>
+    <div class="form-row">
+        <label style="width: auto;"><i class="fa fa-certificate"></i> Certificates</label>
+        <a href="#" id="node-config-input-open-cert-modal" class="editor-button"><i class="fa fa-folder-open"></i> Manage client certificates</a>
+    </div>
+
+
+    <div class="form-row">
+        <label for="node-config-input-tree-editor">
+            <i class="fa fa-code"></i> Tree JSON
+        </label>
+        <input type="text" id="node-config-input-tree-editor">
+    </div>
+
+    <div class="form-row">
+        <label style="width: auto;"><i class="fa fa-cubes"></i> Tree</label>
+        <a href="#" id="node-config-input-open-tree-modal" class="editor-button"><i class="fa fa-expand"></i> Open tree editor</a>
+    </div>
+
+    <input type="hidden" id="node-config-input-users">
+    <input type="hidden" id="node-config-input-groups">
+    <input type="hidden" id="node-config-input-username">
+    <input type="hidden" id="node-config-input-password">
+    <input type="hidden" id="node-config-input-tree">
+    <input type="hidden" id="node-config-input-namespaceUri">
+
+    <div id="node-config-input-auth-modal" class="opcua-tree-modal" style="display:none;">
+        <div class="opcua-tree-modal__dialog">
+            <div class="opcua-tree-modal__header">
+                <div class="opcua-tree-modal__title"><i class="fa fa-shield"></i> Security & User Management</div>
+                <a href="#" id="node-config-input-close-auth-modal" class="editor-button editor-button-small"><i class="fa fa-times"></i> Close</a>
+            </div>
+            <div class="opcua-tree-modal__body" style="display: flex; flex-direction: column; gap: 14px;">
+                <div class="opcua-config-card">
+                    <div class="opcua-tree-details-title opcua-card-title"><i class="fa fa-shield"></i> Security Settings</div>
+                    <div class="opcua-config-form">
+                        <div class="opcua-config-row">
+                            <label class="opcua-config-label" for="node-config-input-securityPolicy"><i class="fa fa-lock"></i> Security Policy</label>
+                            <input class="opcua-config-input" type="text" id="node-config-input-securityPolicy">
+                        </div>
+                        <div class="opcua-config-row">
+                            <label class="opcua-config-label" for="node-config-input-securityMode"><i class="fa fa-shield"></i> Security Mode</label>
+                            <input class="opcua-config-input" type="text" id="node-config-input-securityMode">
+                        </div>
+                        <div class="opcua-config-row opcua-config-row--checkbox">
+                            <label class="opcua-config-label" for="node-config-input-allowAnonymous"><i class="fa fa-user-secret"></i> Allow anonymous login</label>
+                            <input class="opcua-config-input" type="checkbox" id="node-config-input-allowAnonymous">
+                        </div>
+                        <div class="opcua-config-row opcua-config-row--checkbox">
+                            <label class="opcua-config-label" for="node-config-input-automaticallyAcceptUnknownCertificate"><i class="fa fa-certificate"></i> Automatically accept unknown certificates</label>
+                            <input class="opcua-config-input" type="checkbox" id="node-config-input-automaticallyAcceptUnknownCertificate">
+                        </div>
+                    </div>
+                </div>
+
+                <div style="display: flex; gap: 10px; margin-bottom: 2px;">
+                    <a href="#" id="node-config-input-add-auth-group" class="editor-button editor-button-small"><i class="fa fa-plus"></i> Add group</a>
+                    <a href="#" id="node-config-input-add-auth-user" class="editor-button editor-button-small"><i class="fa fa-plus"></i> Add user</a>
+                </div>
+
+                <div class="opcua-auth-layout" style="flex: 1 1 auto;">
+                    <div class="opcua-auth-panel">
+                        <div class="opcua-tree-details-title">Groups</div>
+                        <div id="opcua-auth-groups" class="opcua-auth-list"></div>
+                    </div>
+                    <div class="opcua-auth-panel">
+                        <div class="opcua-tree-details-title">Users</div>
+                        <div id="opcua-auth-users" class="opcua-auth-list"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="node-config-input-settings-modal" class="opcua-tree-modal" style="display:none;">
+        <div class="opcua-tree-modal__dialog">
+            <div class="opcua-tree-modal__header">
+                <div class="opcua-tree-modal__title"><i class="fa fa-cogs"></i> Server Settings</div>
+                <a href="#" id="node-config-input-close-settings-modal" class="editor-button editor-button-small"><i class="fa fa-times"></i> Close</a>
+            </div>
+            <div class="opcua-tree-modal__body" style="display: flex; flex-direction: column; gap: 14px;">
+                <div class="opcua-config-card">
+                    <div class="opcua-tree-details-title opcua-card-title"><i class="fa fa-cogs"></i> General Settings</div>
+                    <div class="opcua-config-form">
+                        <div class="opcua-config-row">
+                            <label class="opcua-config-label" for="node-config-input-resourcePath"><i class="fa fa-server"></i> Resource path</label>
+                            <input class="opcua-config-input" type="text" id="node-config-input-resourcePath" placeholder="Resource path OPC UA Server">
+                        </div>
+                        <div class="opcua-config-row">
+                            <label class="opcua-config-label" for="node-config-input-maxConnections"><i class="fa fa-users"></i> Number connections</label>
+                            <input class="opcua-config-input" type="number" id="node-config-input-maxConnections" min="1" placeholder="10">
+                        </div>
+                        <div class="opcua-config-row">
+                            <label class="opcua-config-label" for="node-config-input-minSessionTimeout"><i class="fa fa-clock-o"></i> Min Session Timeout (ms)</label>
+                            <input class="opcua-config-input" type="number" id="node-config-input-minSessionTimeout" min="0" placeholder="100">
+                        </div>
+                        <div class="opcua-config-row">
+                            <label class="opcua-config-label" for="node-config-input-defaultSessionTimeout"><i class="fa fa-clock-o"></i> Default Session Timeout (ms)</label>
+                            <input class="opcua-config-input" type="number" id="node-config-input-defaultSessionTimeout" min="0" placeholder="30000">
+                        </div>
+                        <div class="opcua-config-row">
+                            <label class="opcua-config-label" for="node-config-input-maxSessionTimeout"><i class="fa fa-clock-o"></i> Max Session Timeout (ms)</label>
+                            <input class="opcua-config-input" type="number" id="node-config-input-maxSessionTimeout" min="0" placeholder="3000000">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="node-config-input-cert-modal" class="opcua-tree-modal" style="display:none;">
+        <div class="opcua-tree-modal__dialog">
+            <div class="opcua-tree-modal__header">
+                <div class="opcua-tree-modal__title"><i class="fa fa-certificate"></i> Client Certificate Management</div>
+                <a href="#" id="node-config-input-close-cert-modal" class="editor-button editor-button-small"><i class="fa fa-times"></i> Close</a>
+            </div>
+            <div class="opcua-tree-modal__body">
+                <div class="opcua-auth-layout">
+                    <div class="opcua-auth-panel">
+                        <div class="opcua-tree-details-title">Folders</div>
+                        <div id="opcua-cert-folders" class="opcua-auth-list">
+                            <div class="opcua-cert-item is-selected" data-folder="rejected">
+                                <i class="fa fa-ban" style="color: #d9534f; width: 16px; text-align: center;"></i> Rejected Certificates
+                            </div>
+                            <div class="opcua-cert-item" data-folder="trusted">
+                                <i class="fa fa-check-circle" style="color: #5cb85c; width: 16px; text-align: center;"></i> Trusted Certificates
+                            </div>
+                        </div>
+                    </div>
+                    <div class="opcua-auth-panel">
+                        <div class="opcua-tree-details-title">Certificates</div>
+                        <div id="opcua-cert-files" class="opcua-auth-list" style="display: flex; flex-direction: column; gap: 2px;">
+                            <!-- List of certificates -->
+                        </div>
+                        <div id="opcua-cert-details" class="opcua-auth-card" style="margin-top: 10px; display: none;">
+                            <div class="form-row" style="margin-bottom: 8px;">
+                                <label style="width: auto; font-weight: bold;"><i class="fa fa-certificate"></i> Selected Certificate:</label>
+                                <span id="opcua-selected-cert-name" style="word-break: break-all; margin-left: 8px;"></span>
+                            </div>
+                            <div class="form-row" style="margin-bottom: 0; display: flex; align-items: center; gap: 8px;">
+                                <label style="width: auto;">Move to:</label>
+                                <select id="opcua-cert-target-folder" style="width: 150px; margin: 0;"></select>
+                                <a href="#" id="opcua-cert-move-btn" class="editor-button"><i class="fa fa-exchange"></i> Move</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="node-config-input-tree-modal" class="opcua-tree-modal" style="display:none;">
+        <div class="opcua-tree-modal__dialog">
+            <div class="opcua-tree-modal__header">
+                <div class="opcua-tree-modal__title"><i class="fa fa-cubes"></i> OPC UA Tree Editor</div>
+                <a href="#" id="node-config-input-close-tree-modal" class="editor-button editor-button-small"><i class="fa fa-times"></i> Close</a>
+            </div>
+            <div class="opcua-tree-modal__toolbar">
+                <a href="#" id="node-config-input-add-object" class="editor-button editor-button-small"><i class="fa fa-plus"></i> Add object</a>
+                <a href="#" id="node-config-input-add-folder" class="editor-button editor-button-small"><i class="fa fa-plus"></i> Add folder</a>
+                <a href="#" id="node-config-input-add-object-type" class="editor-button editor-button-small"><i class="fa fa-plus"></i> Add object type</a>
+                <a href="#" id="node-config-input-add-enumeration" class="editor-button editor-button-small"><i class="fa fa-plus"></i> Add enumeration</a>
+                <a href="#" id="node-config-input-add-namespace" class="editor-button editor-button-small"><i class="fa fa-plus"></i> Add namespace</a>
+                <a href="#" id="node-config-input-expand-all" class="editor-button editor-button-small"><i class="fa fa-angle-double-down"></i> Expand all</a>
+                <a href="#" id="node-config-input-collapse-all" class="editor-button editor-button-small"><i class="fa fa-angle-double-up"></i> Collapse all</a>
+                <div class="opcua-tree-search">
+                    <i class="fa fa-search"></i>
+                    <input type="text" id="node-config-input-tree-search" placeholder="Search tree items">
+                    <a href="#" id="node-config-input-tree-search-clear" class="editor-button editor-button-small" style="display:none;"><i class="fa fa-times"></i></a>
+                </div>
+            </div>
+            <div class="opcua-tree-modal__body">
+                <div class="opcua-tree-layout">
+                    <div class="opcua-tree-left">
+                        <div id="opcua-tree-breadcrumbs" class="opcua-tree-breadcrumbs"></div>
+                        <div id="node-config-input-object-list" class="opcua-tree-editor"></div>
+                    </div>
+                    <div class="opcua-tree-right">
+                        <div class="opcua-tree-details-title">Node details</div>
+                        <div id="opcua-tree-details" class="opcua-tree-details"></div>
+                    </div>
+                </div>
+                <div id="opcua-tree-context-menu" class="opcua-tree-context-menu" style="display:none;">
+                    <a href="#" data-action="add-folder"><i class="fa fa-plus"></i> Add Folder</a>
+                    <a href="#" data-action="add-object"><i class="fa fa-plus"></i> Add Object</a>
+                    <a href="#" data-action="add-variable"><i class="fa fa-plus"></i> Add Variable</a>
+                    <a href="#" data-action="add-objecttype"><i class="fa fa-plus"></i> Add ObjectType</a>
+                    <a href="#" data-action="add-enumeration"><i class="fa fa-plus"></i> Add Enumeration</a>
+                    <a href="#" data-action="add-enum-variable"><i class="fa fa-plus"></i> Add Enum Variable</a>
+                    <a href="#" data-action="add-alarm"><i class="fa fa-plus"></i> Add Alarm</a>
+                    <a href="#" data-action="add-method"><i class="fa fa-plus"></i> Add Method</a>
+                    <a href="#" data-action="edit"><i class="fa fa-pencil"></i> Edit</a>
+                    <a href="#" data-action="remove"><i class="fa fa-trash"></i> Remove</a>
+                    <a href="#" data-action="expand-all-below"><i class="fa fa-angle-double-down"></i> Expand All Below</a>
+                    <a href="#" data-action="collapse-all-below"><i class="fa fa-angle-double-up"></i> Collapse All Below</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</script>
+
+<link rel="stylesheet" type="text/css" href="opcua-server-resource/opcua-server.css">
+
+<script type="text/javascript" src="opcua-server-resource/opcua-server.js"></script>
+
+
+
+<script type="text/html" data-help-name="opcua-server-config">
+    <p>Creates a fully dynamic, configurable OPC UA server using <code>node-opcua</code>.</p>
+    <p>The server parses a JSON tree structure defined in the modal editor or provided dynamically to construct the OPC UA Address Space at runtime without manual coding.</p>
+
+    <h3>Inputs</h3>
+    <dl class="message-properties">
+        <dt>payload <span class="property-type">object | string</span></dt>
+        <dd>A JSON object or string describing the target OPC UA tree configuration. The server will validate the payload and dynamically rebuild the entire address space.</dd>
+    </dl>
+
+    <h3>Address Space Categories</h3>
+
+    <h4>1. Folders & Objects</h4>
+    <ul>
+        <li><strong>Folders:</strong> Standard structural directories used to group objects and variables.</li>
+        <li><strong>Objects:</strong> Real-world component representations. Objects and folders can be nested hierarchically.</li>
+    </ul>
+
+    <h4>2. Variables</h4>
+    <ul>
+        <li><strong>Data Types:</strong> Supported data types include <code>Int16</code>, <code>UInt16</code>, <code>Int32</code>, <code>UInt32</code>, <code>Float</code>, <code>Boolean</code>, <code>String</code>, <code>ByteString</code>, and <code>LocalizedText</code>.</li>
+        <li><strong>Access Control:</strong> Variable access can be set to <code>readonly</code> or <code>readwrite</code>.</li>
+    </ul>
+
+    <h4>3. ObjectTypes (Templates)</h4>
+    <ul>
+        <li>Define reusable object type definitions (templates) under the <code>Types/ObjectTypes</code> visual folder.</li>
+        <li>Instantiate these types under folders/objects. Changes to the ObjectType structure will automatically propagate to all instances.</li>
+        <li><strong>Alarms on ObjectTypes:</strong> When configuring an alarm inside an ObjectType, the alarm variable path must reference the variable using the format <code>'ObjectTypeName'.'VariableName'</code> (e.g. <code>motor.status</code>).</li>
+    </ul>
+
+    <h4>4. Enumerations (DataTypes)</h4>
+    <ul>
+        <li>Define custom enumeration data types mapping integer states to display strings (e.g. <code>0: Stopped</code>, <code>1: Running</code>).</li>
+        <li>Variables can select these custom Enumerations as their data type.</li>
+    </ul>
+
+    <h4>5. Methods</h4>
+    <ul>
+        <li>Define callable server methods with custom <strong>Input Arguments</strong> and <strong>Output Arguments</strong>.</li>
+        <li>Incoming method calls are routed automatically to matching <code>opcua-server</code> nodes (set to <code>method-input</code> mode) where flow logic handles execution and returns the result via <code>method-output</code>.</li>
+    </ul>
+
+    <h4>6. Alarms</h4>
+    <ul>
+        <li><strong>Level Alarms:</strong> Monitor numeric variables and trigger limit events (<code>highHighLimit</code>, <code>highLimit</code>, <code>lowLimit</code>, <code>lowLowLimit</code>) with custom severity.</li>
+        <li><strong>Digital Alarms:</strong> Triggered when a boolean/numeric variable matches or deviates from a configured normal state.</li>
+    </ul>
+
+    <h3>Security & Access Control</h3>
+    <ul>
+        <li><strong>Authentication:</strong> Supports anonymous login and authenticated username/password login. Passwords can be hashed automatically.</li>
+        <li><strong>Access Permissions:</strong> Each folder, variable, method, or alarm can restrict access to specified user groups (comma-separated list, e.g. <code>operator,engineer</code>). If no users are configured, permission checks are disabled.</li>
+        <li><strong>Client Certificates:</strong> Open the Certificate modal to inspect, trust, or reject incoming client certificates. Trusted certificates reside in the simple_opcua server storage.</li>
+    </ul>
+</script>

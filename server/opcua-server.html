@@ -1,283 +1,543 @@
-<script type="text/html" data-template-name="opc-ua-server">
-    <div class="form-row">
-        <label for="node-input-name"><i class="fa fa-tag"></i> Name</label>
-        <input type="text" id="node-input-name" placeholder="opc-ua-server">
-    </div>
-    <div class="form-row">
-        <label for="node-input-serverName"><i class="fa fa-server"></i> Server name</label>
-        <input type="text" id="node-input-serverName" placeholder="Node-RED OPC UA Server">
-    </div>
-    <div class="form-row">
-        <label for="node-input-port"><i class="fa fa-plug"></i> Port</label>
-        <input type="number" id="node-input-port" min="1" placeholder="4840">
-    </div>
-    <div class="form-row">
-        <label style="width: auto;"><i class="fa fa-cogs"></i> Settings</label>
-        <a href="#" id="node-input-open-settings-modal" class="editor-button"><i class="fa fa-cog"></i> Open server settings</a>
-    </div>
-    <div class="form-row">
-        <label style="width: auto;"><i class="fa fa-shield"></i> Security</label>
-        <a href="#" id="node-input-open-auth-modal" class="editor-button"><i class="fa fa-lock"></i> Manage security and users</a>
-    </div>
-    <div class="form-row">
-        <label style="width: auto;"><i class="fa fa-certificate"></i> Certificates</label>
-        <a href="#" id="node-input-open-cert-modal" class="editor-button"><i class="fa fa-folder-open"></i> Manage client certificates</a>
-    </div>
+<link rel="stylesheet" type="text/css" href="opcua-client-resource/style.css">
+<script type="text/javascript" src="opcua-server-resource/picker.js"></script>
+<script type="text/javascript">
+    (function () {
+        var selectedItems = [];
+        function parseItems(value) {
+            try { var parsed = typeof value === "string" ? JSON.parse(value || "[]") : value; return Array.isArray(parsed) ? parsed.filter(function (item) { return item && typeof item === "object" && (item.path || item.nodeID || item.nodeId); }) : []; }
+            catch (_) { return []; }
+        }
+        function syncItems() { $("#node-input-selectedItems").val(JSON.stringify(selectedItems, null, 2)); }
+        function renderItems() {
+            var box = $("#opcua-server-selected-tags").empty();
+            if (!selectedItems.length) { box.append($("<div class='opcua-tree-empty'>").text("No items selected.")); return; }
+            selectedItems.forEach(function (item, index) {
+                var row = $("<div class='opcua-client-tag-chip' style='margin-bottom:4px;'></div>");
+                row.append("<div class='opcua-tree-icon'><i class='fa fa-tag'></i></div>");
+                row.append($("<div class='opcua-tree-title'>").text(item.name || item.path || item.nodeID));
+                box.append(row);
+                if ($("#node-input-mode").val() === "write") {
+                    var prop = $("<input type='text' placeholder='payload'>").val(item.valueProperty || "payload");
+                    var type = $("<input type='hidden'>").val(item.valuePropertyType || "msg");
+                    var write = $("<div class='opcua-client-tag-write'>").append(prop, type).appendTo(row);
+                    prop.typedInput({ type: type.val(), types: ["msg", "flow", "global"], typeField: type });
+                    prop.on("change", function () { selectedItems[index].valueProperty = prop.typedInput("value") || "payload"; selectedItems[index].valuePropertyType = type.val() || "msg"; syncItems(); });
+                }
+                var right = $("<div class='opcua-client-tag-right'>").appendTo(row);
+                $("<div class='opcua-client-nodeid-label'>").text($("#node-input-identifierType").val() === "path" ? (item.path || "") : (item.nodeID || item.nodeId || "")).appendTo(right);
+                var remove = $("<div class='opcua-tree-actions'><a href='#' class='editor-button editor-button-small'><i class='fa fa-trash'></i></a></div>").appendTo(right);
+                remove.on("click", function (event) { event.preventDefault(); selectedItems.splice(index, 1); syncItems(); renderItems(); });
+            });
+        }
+        function updateModeUi(node) {
+            var mode = $("#node-input-mode").val() || "read";
+            var identifierType = $("#node-input-identifierType").val() || "nodeId";
+            var isHistorizingInput = mode === "read-historizing-input";
+            var isHistorizingOutput = mode === "read-historizing-output";
+            var isTagMode = mode === "read" || mode === "write" || mode === "event" || mode === "activeAlarms" || isHistorizingInput;
+            var isMethodMode = mode === "method-input" || mode === "method-output";
+            var isEventsMode = mode === "events";
 
+            $(".opcua-server-tag-row").toggle(isTagMode);
+            $(".opcua-server-method-row").toggle(isMethodMode);
+            $(".opcua-server-events-row").toggle(isEventsMode);
+            $(".opcua-server-selection-row").toggle(mode === "read" || mode === "write");
 
-    <div class="form-row">
-        <label for="node-input-tree-editor">
-            <i class="fa fa-code"></i> Tree JSON
-        </label>
-        <input type="text" id="node-input-tree-editor">
-    </div>
+            node.mode = mode;
+            node.identifierType = identifierType;
+            if (mode === "method-input" || mode === "read-historizing-input") {
+                node.inputs = 0;
+                node.outputs = 1;
+            } else if (mode === "events" || mode === "server-state") {
+                node.inputs = 0;
+                node.outputs = 1;
+            } else if (mode === "method-output" || mode === "read-historizing-output") {
+                node.inputs = 1;
+                node.outputs = 0;
+            } else {
+                node.inputs = 1;
+                node.outputs = 1;
+            }
 
-    <div class="form-row">
-        <label style="width: auto;"><i class="fa fa-cubes"></i> Tree</label>
-        <a href="#" id="node-input-open-tree-modal" class="editor-button"><i class="fa fa-expand"></i> Open tree editor</a>
-    </div>
+            node._def.inputs = node.inputs;
+            node._def.outputs = node.outputs;
+            RED.nodes.dirty(true);
+        }
 
-    <input type="hidden" id="node-input-users">
-    <input type="hidden" id="node-input-groups">
-    <input type="hidden" id="node-input-username">
-    <input type="hidden" id="node-input-password">
-    <input type="hidden" id="node-input-tree">
-    <input type="hidden" id="node-input-namespaceUri">
+        RED.nodes.registerType("opcua-server", {
+            paletteLabel: "opcua\u00a0server",
+            category: "network",
+            color: "#d9edf7",
+            defaults: {
+                name: { value: "" },
+                serverRef: { value: "", type: "opcua-server-config", required: true },
+                mode: { value: "read", required: true },
+                identifierType: { value: "nodeId" },
+                tagPath: { value: "" },
+                tagNodeId: { value: "" },
+                selectedItems: { value: "[]", validate: function (value) { try { return Array.isArray(JSON.parse(value || "[]")); } catch (_) { return false; } } },
+                methodName: { value: "" },
+                intervalMs: {
+                    value: 500,
+                    required: true,
+                    validate: RED.validators.number()
+                },
+                inputs: { value: 1 },
+                outputs: { value: 1 }
+            },
+            inputs: 1,
+            outputs: 1,
+            icon: "opcua.svg",
+            label: function () {
+                if (this.name) return this.name;
+                var labels = { read: "Read", write: "Write", update: "Update Tree", event: "Event", events: "Events", status: "Status", "server-state": "Server State", activeAlarms: "Active Alarms", getSessions: "Get Sessions", deleteSessions: "Delete Sessions", validateLogin: "Validate Login", "method-input": "Method Input", "method-output": "Method Output", "read-historizing-input": "Read Historizing Input", "read-historizing-output": "Read Historizing Output" };
+                return "server(" + (labels[this.mode] || this.mode || "Read") + ")";
+            },
+            oneditprepare: function () {
+                var node = this;
+                var modeField = $("#node-input-mode");
+                var serverRefField = $("#node-input-serverRef");
 
-    <div id="node-input-auth-modal" class="opcua-tree-modal" style="display:none;">
-        <div class="opcua-tree-modal__dialog">
-            <div class="opcua-tree-modal__header">
-                <div class="opcua-tree-modal__title"><i class="fa fa-shield"></i> Security & User Management</div>
-                <a href="#" id="node-input-close-auth-modal" class="editor-button editor-button-small"><i class="fa fa-times"></i> Close</a>
-            </div>
-            <div class="opcua-tree-modal__body" style="display: flex; flex-direction: column; gap: 14px;">
-                <div class="opcua-config-card">
-                    <div class="opcua-tree-details-title opcua-card-title"><i class="fa fa-shield"></i> Security Settings</div>
-                    <div class="opcua-config-form">
-                        <div class="opcua-config-row">
-                            <label class="opcua-config-label" for="node-input-securityPolicy"><i class="fa fa-lock"></i> Security Policy</label>
-                            <input class="opcua-config-input" type="text" id="node-input-securityPolicy">
-                        </div>
-                        <div class="opcua-config-row">
-                            <label class="opcua-config-label" for="node-input-securityMode"><i class="fa fa-shield"></i> Security Mode</label>
-                            <input class="opcua-config-input" type="text" id="node-input-securityMode">
-                        </div>
-                        <div class="opcua-config-row opcua-config-row--checkbox">
-                            <label class="opcua-config-label" for="node-input-allowAnonymous"><i class="fa fa-user-secret"></i> Allow anonymous login</label>
-                            <input class="opcua-config-input" type="checkbox" id="node-input-allowAnonymous">
-                        </div>
-                        <div class="opcua-config-row opcua-config-row--checkbox">
-                            <label class="opcua-config-label" for="node-input-automaticallyAcceptUnknownCertificate"><i class="fa fa-certificate"></i> Automatically accept unknown certificates</label>
-                            <input class="opcua-config-input" type="checkbox" id="node-input-automaticallyAcceptUnknownCertificate">
-                        </div>
-                    </div>
-                </div>
+                selectedItems = parseItems(node.selectedItems);
+                $("#node-input-selectedItems").typedInput({ type: "json", types: ["json"] }).val(JSON.stringify(selectedItems, null, 2));
+                $("#node-input-selectedItems").on("change", function () { selectedItems = parseItems($(this).val()); renderItems(); });
+                modeField.val(node.mode || "read");
+                $("#node-input-identifierType").val(node.identifierType === "path" ? "path" : "nodeId");
+                $("#node-input-identifierType").on("change", function () { updateModeUi(node); renderItems(); });
 
-                <div style="display: flex; gap: 10px; margin-bottom: 2px;">
-                    <a href="#" id="node-input-add-auth-group" class="editor-button editor-button-small"><i class="fa fa-plus"></i> Add group</a>
-                    <a href="#" id="node-input-add-auth-user" class="editor-button editor-button-small"><i class="fa fa-plus"></i> Add user</a>
-                </div>
+                modeField.on("change", function () {
+                    updateModeUi(node);
+                    renderItems();
+                });
 
-                <div class="opcua-auth-layout" style="flex: 1 1 auto;">
-                    <div class="opcua-auth-panel">
-                        <div class="opcua-tree-details-title">Groups</div>
-                        <div id="opcua-auth-groups" class="opcua-auth-list"></div>
-                    </div>
-                    <div class="opcua-auth-panel">
-                        <div class="opcua-tree-details-title">Users</div>
-                        <div id="opcua-auth-users" class="opcua-auth-list"></div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
+                updateModeUi(node);
+                renderItems();
+                $("#node-input-pick-tag").off("click").on("click", function (event) {
+                    event.preventDefault();
+                    var config = RED.nodes.node($("#node-input-serverRef").val());
+                    if (!config) { RED.notify("Select a server configuration first", "warning"); return; }
+                    var tree;
+                    try { tree = typeof config.tree === "string" ? JSON.parse(config.tree) : config.tree; }
+                    catch (error) { RED.notify("Invalid server tree JSON", "error"); return; }
+                    if (!tree || typeof tree !== "object" || Array.isArray(tree)) { RED.notify("Invalid server tree JSON", "error"); return; }
+                    node._closeServerPicker = window.OpcuaServerPicker.open(tree, {
+                        selected: $("#node-input-tagNodeId").val(),
+                        multiple: modeField.val() === "read" || modeField.val() === "write",
+                        isSelected: function (item) { if (modeField.val() !== "read" && modeField.val() !== "write") return item.nodeId === $("#node-input-tagNodeId").val(); return selectedItems.some(function (selected) { return selected.path === item.path && (selected.nodeID || selected.nodeId) === item.nodeId; }); },
+                        select: function (item) {
+                            if (modeField.val() !== "read" && modeField.val() !== "write") {
+                                $("#node-input-tagPath").val(item.path);
+                                $("#node-input-tagNodeId").val(item.nodeId).trigger("change");
+                                return;
+                            }
+                            var index = selectedItems.findIndex(function (selected) { return selected.path === item.path && (selected.nodeID || selected.nodeId) === item.nodeId; });
+                            if (index >= 0) selectedItems.splice(index, 1);
+                            else selectedItems.push({ name: item.displayName || item.name, path: item.path, nodeID: item.nodeId, type: item.dataType || "", nodeClass: "Variable", valueProperty: "payload", valuePropertyType: "msg" });
+                            syncItems(); renderItems();
+                        }
+                    });
+                });
+            },
+            oneditcancel: function () { if (this._closeServerPicker) this._closeServerPicker(); },
+            oneditsave: function () {
+                if (this._closeServerPicker) this._closeServerPicker();
+                syncItems();
+                this.selectedItems = $("#node-input-selectedItems").val();
+                var mode = $("#node-input-mode").val() || "read";
+                this.mode = mode;
+                this.serverRef = $("#node-input-serverRef").val() || "";
+                this.identifierType = $("#node-input-identifierType").val() || "nodeId";
 
-    <div id="node-input-settings-modal" class="opcua-tree-modal" style="display:none;">
-        <div class="opcua-tree-modal__dialog">
-            <div class="opcua-tree-modal__header">
-                <div class="opcua-tree-modal__title"><i class="fa fa-cogs"></i> Server Settings</div>
-                <a href="#" id="node-input-close-settings-modal" class="editor-button editor-button-small"><i class="fa fa-times"></i> Close</a>
-            </div>
-            <div class="opcua-tree-modal__body" style="display: flex; flex-direction: column; gap: 14px;">
-                <div class="opcua-config-card">
-                    <div class="opcua-tree-details-title opcua-card-title"><i class="fa fa-cogs"></i> General Settings</div>
-                    <div class="opcua-config-form">
-                        <div class="opcua-config-row">
-                            <label class="opcua-config-label" for="node-input-resourcePath"><i class="fa fa-server"></i> Resource path</label>
-                            <input class="opcua-config-input" type="text" id="node-input-resourcePath" placeholder="Resource path OPC UA Server">
-                        </div>
-                        <div class="opcua-config-row">
-                            <label class="opcua-config-label" for="node-input-maxConnections"><i class="fa fa-users"></i> Number connections</label>
-                            <input class="opcua-config-input" type="number" id="node-input-maxConnections" min="1" placeholder="10">
-                        </div>
-                        <div class="opcua-config-row">
-                            <label class="opcua-config-label" for="node-input-minSessionTimeout"><i class="fa fa-clock-o"></i> Min Session Timeout (ms)</label>
-                            <input class="opcua-config-input" type="number" id="node-input-minSessionTimeout" min="0" placeholder="100">
-                        </div>
-                        <div class="opcua-config-row">
-                            <label class="opcua-config-label" for="node-input-defaultSessionTimeout"><i class="fa fa-clock-o"></i> Default Session Timeout (ms)</label>
-                            <input class="opcua-config-input" type="number" id="node-input-defaultSessionTimeout" min="0" placeholder="30000">
-                        </div>
-                        <div class="opcua-config-row">
-                            <label class="opcua-config-label" for="node-input-maxSessionTimeout"><i class="fa fa-clock-o"></i> Max Session Timeout (ms)</label>
-                            <input class="opcua-config-input" type="number" id="node-input-maxSessionTimeout" min="0" placeholder="3000000">
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <div id="node-input-cert-modal" class="opcua-tree-modal" style="display:none;">
-        <div class="opcua-tree-modal__dialog">
-            <div class="opcua-tree-modal__header">
-                <div class="opcua-tree-modal__title"><i class="fa fa-certificate"></i> Client Certificate Management</div>
-                <a href="#" id="node-input-close-cert-modal" class="editor-button editor-button-small"><i class="fa fa-times"></i> Close</a>
-            </div>
-            <div class="opcua-tree-modal__body">
-                <div class="opcua-auth-layout">
-                    <div class="opcua-auth-panel">
-                        <div class="opcua-tree-details-title">Folders</div>
-                        <div id="opcua-cert-folders" class="opcua-auth-list">
-                            <div class="opcua-cert-item is-selected" data-folder="rejected">
-                                <i class="fa fa-ban" style="color: #d9534f; width: 16px; text-align: center;"></i> Rejected Certificates
-                            </div>
-                            <div class="opcua-cert-item" data-folder="trusted">
-                                <i class="fa fa-check-circle" style="color: #5cb85c; width: 16px; text-align: center;"></i> Trusted Certificates
-                            </div>
-                        </div>
-                    </div>
-                    <div class="opcua-auth-panel">
-                        <div class="opcua-tree-details-title">Certificates</div>
-                        <div id="opcua-cert-files" class="opcua-auth-list" style="display: flex; flex-direction: column; gap: 2px;">
-                            <!-- List of certificates -->
-                        </div>
-                        <div id="opcua-cert-details" class="opcua-auth-card" style="margin-top: 10px; display: none;">
-                            <div class="form-row" style="margin-bottom: 8px;">
-                                <label style="width: auto; font-weight: bold;"><i class="fa fa-certificate"></i> Selected Certificate:</label>
-                                <span id="opcua-selected-cert-name" style="word-break: break-all; margin-left: 8px;"></span>
-                            </div>
-                            <div class="form-row" style="margin-bottom: 0; display: flex; align-items: center; gap: 8px;">
-                                <label style="width: auto;">Move to:</label>
-                                <select id="opcua-cert-target-folder" style="width: 150px; margin: 0;"></select>
-                                <a href="#" id="opcua-cert-move-btn" class="editor-button"><i class="fa fa-exchange"></i> Move</a>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <div id="node-input-tree-modal" class="opcua-tree-modal" style="display:none;">
-        <div class="opcua-tree-modal__dialog">
-            <div class="opcua-tree-modal__header">
-                <div class="opcua-tree-modal__title"><i class="fa fa-cubes"></i> OPC UA Tree Editor</div>
-                <a href="#" id="node-input-close-tree-modal" class="editor-button editor-button-small"><i class="fa fa-times"></i> Close</a>
-            </div>
-            <div class="opcua-tree-modal__toolbar">
-                <a href="#" id="node-input-add-object" class="editor-button editor-button-small"><i class="fa fa-plus"></i> Add object</a>
-                <a href="#" id="node-input-add-folder" class="editor-button editor-button-small"><i class="fa fa-plus"></i> Add folder</a>
-                <a href="#" id="node-input-add-object-type" class="editor-button editor-button-small"><i class="fa fa-plus"></i> Add object type</a>
-                <a href="#" id="node-input-add-enumeration" class="editor-button editor-button-small"><i class="fa fa-plus"></i> Add enumeration</a>
-                <a href="#" id="node-input-add-namespace" class="editor-button editor-button-small"><i class="fa fa-plus"></i> Add namespace</a>
-                <a href="#" id="node-input-expand-all" class="editor-button editor-button-small"><i class="fa fa-angle-double-down"></i> Expand all</a>
-                <a href="#" id="node-input-collapse-all" class="editor-button editor-button-small"><i class="fa fa-angle-double-up"></i> Collapse all</a>
-                <div class="opcua-tree-search">
-                    <i class="fa fa-search"></i>
-                    <input type="text" id="node-input-tree-search" placeholder="Search tree items">
-                    <a href="#" id="node-input-tree-search-clear" class="editor-button editor-button-small" style="display:none;"><i class="fa fa-times"></i></a>
-                </div>
-            </div>
-            <div class="opcua-tree-modal__body">
-                <div class="opcua-tree-layout">
-                    <div class="opcua-tree-left">
-                        <div id="opcua-tree-breadcrumbs" class="opcua-tree-breadcrumbs"></div>
-                        <div id="node-input-object-list" class="opcua-tree-editor"></div>
-                    </div>
-                    <div class="opcua-tree-right">
-                        <div class="opcua-tree-details-title">Node details</div>
-                        <div id="opcua-tree-details" class="opcua-tree-details"></div>
-                    </div>
-                </div>
-                <div id="opcua-tree-context-menu" class="opcua-tree-context-menu" style="display:none;">
-                    <a href="#" data-action="add-folder"><i class="fa fa-plus"></i> Add Folder</a>
-                    <a href="#" data-action="add-object"><i class="fa fa-plus"></i> Add Object</a>
-                    <a href="#" data-action="add-variable"><i class="fa fa-plus"></i> Add Variable</a>
-                    <a href="#" data-action="add-objecttype"><i class="fa fa-plus"></i> Add ObjectType</a>
-                    <a href="#" data-action="add-enumeration"><i class="fa fa-plus"></i> Add Enumeration</a>
-                    <a href="#" data-action="add-enum-variable"><i class="fa fa-plus"></i> Add Enum Variable</a>
-                    <a href="#" data-action="add-alarm"><i class="fa fa-plus"></i> Add Alarm</a>
-                    <a href="#" data-action="add-method"><i class="fa fa-plus"></i> Add Method</a>
-                    <a href="#" data-action="edit"><i class="fa fa-pencil"></i> Edit</a>
-                    <a href="#" data-action="remove"><i class="fa fa-trash"></i> Remove</a>
-                    <a href="#" data-action="expand-all-below"><i class="fa fa-angle-double-down"></i> Expand All Below</a>
-                    <a href="#" data-action="collapse-all-below"><i class="fa fa-angle-double-up"></i> Collapse All Below</a>
-                </div>
-            </div>
-        </div>
-    </div>
+                if (mode === "method-input" || mode === "read-historizing-input") {
+                    this.inputs = 0;
+                    this.outputs = 1;
+                } else if (mode === "events" || mode === "server-state") {
+                    this.inputs = 0;
+                    this.outputs = 1;
+                } else if (mode === "method-output" || mode === "read-historizing-output") {
+                    this.inputs = 1;
+                    this.outputs = 0;
+                } else {
+                    this.inputs = 1;
+                    this.outputs = 1;
+                }
+            }
+        });
+    })();
 </script>
 
-<link rel="stylesheet" type="text/css" href="opcua-server-resource/opcua-server.css">
+<script type="text/html" data-template-name="opcua-server">
+<div class="opcua-standard-form">
+    <div class="form-row">
+        <label for="node-input-name"><i class="fa fa-tag"></i> Name</label>
+        <input type="text" id="node-input-name" placeholder="opcua-server">
+    </div>
+    <div class="form-row">
+        <label for="node-input-serverRef"><i class="fa fa-server"></i> Server</label>
+        <input type="text" id="node-input-serverRef" >
+    </div>
+    <div class="form-row">
+        <label for="node-input-mode"><i class="fa fa-exchange"></i> Mode</label>
+        <select id="node-input-mode">
+            <option value="update">Update Tree</option>
+            <option value="server-state">Server State</option>
+            <option value="read">Read</option>
+            <option value="write">Write</option>
+            <option value="event">Event</option>
+            <option value="events">Events Server</option>
+            <option value="status">Status Server</option>
+            <option value="activeAlarms">Active Alarms</option>
+            <option value="getSessions">Get Sessions</option>
+            <option value="deleteSessions">Delete Sessions</option>
+            <option value="validateLogin">Validate Login</option>
+            <option value="method-input">Method Input</option>
+            <option value="method-output">Method Output</option>
+            <option value="read-historizing-input">Read Historizing Input</option>
+            <option value="read-historizing-output">Read Historizing Output</option>
+        </select>
+    </div>
+    <div class="form-row opcua-server-events-row">
+        <label for="node-input-intervalMs"><i class="fa fa-clock-o"></i> Interval (ms)</label>
+        <input type="text" id="node-input-intervalMs" placeholder="500">
+    </div>
+    <div class="form-row opcua-server-tag-row">
+        <label for="node-input-identifierType"><i class="fa fa-crosshairs"></i> Identifier</label>
+        <select id="node-input-identifierType">
+            <option value="nodeId">NodeId</option>
+            <option value="path">Path</option>
+        </select>
+    </div>
+    <input type="hidden" id="node-input-tagPath">
+    <input type="hidden" id="node-input-tagNodeId">
+    <div class="form-row opcua-server-selection-row"><label for="node-input-selectedItems"><i class="fa fa-code"></i> JSON</label><input type="text" id="node-input-selectedItems" style="width:70%;"></div>
+    <div class="form-row opcua-server-tag-row"><label></label><a href="#" id="node-input-pick-tag" class="editor-button"><i class="fa fa-sitemap"></i> Select tag from tree</a></div>
+    <div class="form-row opcua-form-section opcua-server-selection-row" style="margin-bottom:0;"><label style="width:auto;"><i class="fa fa-tags"></i> Selected items</label></div>
+    <div class="form-row opcua-form-full opcua-server-selection-row"><div id="opcua-server-selected-tags" class="opcua-client-tag-box"></div></div>
+    <div id="opcua-server-tag-modal" class="opcua-tree-modal" style="display:none;">
+        <div class="opcua-tree-modal__dialog">
+            <div class="opcua-tree-modal__header">
+                <div class="opcua-tree-modal__title"><i class="fa fa-sitemap"></i> OPC UA Browse Tree</div>
+                <a href="#" id="opcua-server-tag-close" class="editor-button editor-button-small"><i class="fa fa-times"></i> Close</a>
+            </div>
+            <div class="opcua-tree-modal__toolbar">
+                <div class="opcua-tree-search">
+                    <i class="fa fa-search"></i>
+                    <input type="text" id="opcua-server-tag-search" placeholder="Search server tree">
+                    <a href="#" id="opcua-server-tag-search-clear" class="editor-button editor-button-small" style="display:none;"><i class="fa fa-times"></i></a>
+                </div>
+            </div>
+            <div class="opcua-tree-modal__body"><div id="opcua-server-tag-list" class="opcua-tree-editor"></div></div>
+        </div>
+    </div>
+    <div class="form-row opcua-server-method-row">
+        <label for="node-input-methodName"><i class="fa fa-cogs"></i> Method</label>
+        <input type="text" id="node-input-methodName" placeholder="cmd_on">
+    </div>
+</div>
+</script>
 
-<script type="text/javascript" src="opcua-server-resource/opcua-server.js"></script>
+<script type="text/html" data-help-name="opcua-server">
+    <p>Unified server-side node for read, write and OPC UA method flow integration.</p>
+
+    <h3>Modes</h3>
+    <p><b>Server State</b>: emits server lifecycle changes. <code>msg.payload.ready</code> is <code>true</code> only when <code>msg.payload.status</code> is <code>running</code>. Other states include <code>starting</code>, <code>updating</code> and <code>error</code>. The message also includes the server name and, when running, its endpoint.</p>
+    <p><b>Update Tree</b>: sends the tree JSON in <code>msg.payload</code> to the configured server.</p>
+    <p><b>Read</b>: reads tags from an active <code>opcua-server</code> node.</p>
+    <p><b>Write</b>: writes values to tags in an active <code>opcua-server</code> node.</p>
+    <p><b>Method Input</b>: receives method calls coming from OPC UA clients.</p>
+    <p><b>Method Output</b>: sends the method response back to the waiting OPC UA call.</p>
+    <p><b>Read Historizing Input</b>: receives historical data read requests from OPC UA clients for historized tags.</p>
+    <p><b>Read Historizing Output</b>: sends historical data values back to the waiting OPC UA history read query.</p>
+
+    <h3>Selected items</h3>
+    <p>In Read and Write modes, use the server tree to add multiple variables. Each selected variable includes its logical path and NodeId. In Write mode, select a separate <code>msg</code>, <code>flow</code>, or <code>global</code> value property for each variable.</p>
+    <p>When selected items are configured, an input with no non-empty array payload operates on the configured list and produces an array of results. A non-empty array in <code>msg.payload</code> takes precedence. If no items are selected, the existing single-tag and payload formats continue to work.</p>
+
+    <h3>Read</h3>
+    <p><b>Input</b>:</p>
+    <p>Use <code>msg.payload</code> as an array of items. The field <code>path</code> contains the NodeId or logical path to read, according to the selected Identifier.</p>
+    <pre><code>{
+  "payload": [
+    {
+      "name": "status",
+      "path": "ns=2;s=Factory.Line1.Motor1.status"
+    },
+    {
+      "name": "speed",
+      "path": "ns=2;s=Factory.Line1.Motor1.speed"
+    }
+  ]
+}</code></pre>
+    <p><b>Output</b>:</p>
+    <pre><code>{
+  "topic": "ns=2;s=Factory.Line1.Motor1.status",
+  "payload": [
+    {
+      "name": "status",
+      "path": "ns=2;s=Factory.Line1.Motor1.status",
+      "value": true
+    }
+  ],
+  "opcua": {
+    "identifierType": "nodeId",
+    "server": "MeuServidor",
+    "readNodeIds": ["ns=2;s=Factory.Line1.Motor1.status"],
+    "tagNodeId": "ns=2;s=Factory.Line1.Motor1.status"
+  }
+}</code></pre>
+
+    <h3>Write</h3>
+    <p><b>Input</b>:</p>
+    <p>Use the same array format, adding <code>value</code> in each item.</p>
+    <pre><code>{
+  "payload": [
+    {
+      "name": "status",
+      "path": "ns=2;s=Factory.Line1.Motor1.status",
+      "value": 10
+    }
+  ]
+}</code></pre>
+    <p><b>Output</b>:</p>
+    <pre><code>{
+  "topic": "ns=2;s=Factory.Line1.Motor1.status",
+  "payload": [
+    {
+      "name": "status",
+      "path": "ns=2;s=Factory.Line1.Motor1.status",
+      "value": 10
+    }
+  ],
+  "opcua": {
+    "identifierType": "nodeId",
+    "server": "MeuServidor",
+    "writtenNodeIds": ["ns=2;s=Factory.Line1.Motor1.status"],
+    "tagNodeId": "ns=2;s=Factory.Line1.Motor1.status"
+  }
+}</code></pre>
+
+    <h3>Method Input</h3>
+    <p><b>Output</b>:</p>
+    <p>Emits one message when an OPC UA client calls the configured method.</p>
+    <pre><code>{
+  "payload": [
+    {
+      "dataType": "Float",
+      "value": 25.5
+    },
+    {
+      "dataType": "Boolean",
+      "value": true
+    }
+  ],
+  "opcua": {
+    "server": "MeuServidor",
+    "method": "cmd_on"
+  },
+  "_callId": "1713700000000_0.1234"
+}</code></pre>
+
+    <h3>Method Output</h3>
+    <p><b>Input</b>:</p>
+    <p>Send the same <code>_callId</code> back with <code>msg.payload</code> as an array of OPC UA output variants.</p>
+    <pre><code>{
+  "_callId": "1713700000000_0.1234",
+  "payload": [
+    {
+      "dataType": 10,
+      "value": 25.5
+    },
+    {
+      "dataType": 1,
+      "value": true
+    }
+  ]
+}</code></pre>
+    <p><b>Output</b>:</p>
+    <pre><code>{
+  "_callId": "1713700000000_0.1234",
+  "payload": [
+    {
+      "dataType": 10,
+      "value": 25.5
+    },
+    {
+      "dataType": 1,
+      "value": true
+    }
+  ]
+}</code></pre>
 
 
+<h3>Events</h3>
+<p>Send the same back with <code>msg.payload</code> as an array of OPC UA output variants.</p>
+<pre><code>
+msg.payload = [
+    {
+        "nodePath": "server1.motor1",
+        "severity": 500,
+        "message": "motor1 fault"
+    },
+    {
+        "nodePath": "server1",
+        "severity": 1000,
+        "message": "new order 1"
+    },
+]
+</code></pre>
 
-<script type="text/html" data-help-name="opc-ua-server">
-    <p>Creates a fully dynamic, configurable OPC UA server using <code>node-opcua</code>.</p>
-    <p>The server parses a JSON tree structure defined in the modal editor or provided dynamically to construct the OPC UA Address Space at runtime without manual coding.</p>
+    <h3>Get Sessions</h3>
+    <p>Returns a JSON array of all currently active OPC UA sessions on the server.</p>
+    <p><b>Input</b>: any message triggers a session snapshot.</p>
+    <p><b>Output</b>: <code>msg.payload</code> is an array of session objects:</p>
+    <pre><code>[
+  {
+    "sessionId": "ns=1;g=...",
+    "sessionName": "UaExpert@hostname",
+    "status": "active",
+    "creationDate": "2024-01-01T00:00:00.000Z",
+    "sessionTimeout": 30000,
+    "clientLastContactTime": 1234567890,
+    "channelId": 1,
+    "clientDescription": {
+      "applicationUri": "urn:hostname:client",
+      "productUri": "urn:hostname:client",
+      "applicationName": "UaExpert",
+      "applicationType": "1"
+    },
+    "userIdentityToken": {
+      "policyId": "anonymous",
+      "userName": null,
+      "tokenType": "AnonymousIdentityToken"
+    },
+    "channel": {
+      "channelId": 1,
+      "remoteAddress": "127.0.0.1",
+      "remotePort": 54321,
+      "bytesRead": 500,
+      "bytesWritten": 300,
+      "transactionsCount": 10,
+      "securityMode": "None",
+      "securityPolicy": "None"
+    },
+    "currentSubscriptionCount": 1,
+    "cumulatedSubscriptionCount": 2,
+    "currentMonitoredItemCount": 5,
+    "aborted": false
+  }
+]</code></pre>
+    <p>The node also fetches sessions automatically on deploy, just like <b>Status Server</b> mode.</p>
 
-    <h3>Inputs</h3>
-    <dl class="message-properties">
-        <dt>payload <span class="property-type">object | string</span></dt>
-        <dd>A JSON object or string describing the target OPC UA tree configuration. The server will validate the payload and dynamically rebuild the entire address space.</dd>
-    </dl>
-
-    <h3>Address Space Categories</h3>
-    
-    <h4>1. Folders & Objects</h4>
+    <h3>Delete Sessions</h3>
+    <p>Forces the server to close one or more active OPC UA sessions by their <code>sessionId</code>.</p>
+    <p><b>Input</b>: <code>msg.payload</code> must be an array of objects, each containing a <code>sessionId</code>
+    (the GUID string returned by <b>Get Sessions</b>):</p>
+    <pre><code>[
+  { "sessionId": "ns=1;g=F4F511E2-664B-2191-89A7-46EE461DB86C" },
+  { "sessionId": "ns=1;g=A1B2C3D4-1234-5678-ABCD-EF0123456789" }
+]</code></pre>
+    <p><b>Output</b>: <code>msg.payload</code> is an array of result objects, one per requested session.
+    The node status badge summarises deleted / not found / error counts:</p>
+    <pre><code>[
+  {
+    "sessionId": "ns=1;g=F4F511E2-664B-2191-89A7-46EE461DB86C",
+    "status": "deleted"
+  },
+  {
+    "sessionId": "ns=1;g=AAAAAAAA-0000-0000-0000-000000000000",
+    "status": "not_found"
+  },
+  {
+    "sessionId": "ns=1;g=BBBBBBBB-0000-0000-0000-000000000000",
+    "status": "error",
+    "error": "cannot find session …"
+  }
+]</code></pre>
     <ul>
-        <li><strong>Folders:</strong> Standard structural directories used to group objects and variables.</li>
-        <li><strong>Objects:</strong> Real-world component representations. Objects and folders can be nested hierarchically.</li>
+        <li><b>deleted</b> — session was found and successfully closed with reason <code>Forcing</code>.</li>
+        <li><b>not_found</b> — no active session with that <code>sessionId</code> exists.</li>
+        <li><b>error</b> — the session was found but <code>engine.closeSession()</code> threw; the <code>error</code> field contains the message.</li>
     </ul>
 
-    <h4>2. Variables</h4>
-    <ul>
-        <li><strong>Data Types:</strong> Supported data types include <code>Int16</code>, <code>UInt16</code>, <code>Int32</code>, <code>UInt32</code>, <code>Float</code>, <code>Boolean</code>, <code>String</code>, <code>ByteString</code>, and <code>LocalizedText</code>.</li>
-        <li><strong>Access Control:</strong> Variable access can be set to <code>readonly</code> or <code>readwrite</code>.</li>
-    </ul>
+    <h3>Validate Login</h3>
+    <p>Validates a user's credentials against the OPC UA server's configured user database.</p>
+    <p><b>Input</b>: <code>msg.payload</code> must be a JSON object containing <code>userName</code> (or <code>username</code>) and <code>password</code>:</p>
+    <pre><code>{
+  "userName": "admin",
+  "password": "123"
+}</code></pre>
+    <p><b>Output</b>: <code>msg.payload</code> contains the status of validation and user groups (excluding password hashes):</p>
+    <pre><code>{
+  "status": "Good",
+  "username": "admin",
+  "group": "admin,operator",
+  "groups": ["admin", "operator"]
+}</code></pre>
+    <p>If authentication fails or the user is not found, the response contains:</p>
+    <pre><code>{
+  "status": "erro",
+  "message": "Invalid username or password"
+}</code></pre>
 
-    <h4>3. ObjectTypes (Templates)</h4>
+    <h3>Read Historizing Input</h3>
+    <p>Receives history read requests (OPC UA HDA) sent by connected clients for tags marked with <code>historizing: true</code>.</p>
+    <p>Acts like <b>Method Input</b>: outputs a message downstream containing the client's query parameters and a unique <code>_callId</code>.</p>
+    <p><b>Optional Filter</b>: select a tag from the tree to filter queries for a specific tag, or leave blank to receive history queries for all historized tags on the server.</p>
+    <p><b>Output</b>:</p>
     <ul>
-        <li>Define reusable object type definitions (templates) under the <code>Types/ObjectTypes</code> visual folder.</li>
-        <li>Instantiate these types under folders/objects. Changes to the ObjectType structure will automatically propagate to all instances.</li>
-        <li><strong>Alarms on ObjectTypes:</strong> When configuring an alarm inside an ObjectType, the alarm variable path must reference the variable using the format <code>'ObjectTypeName'.'VariableName'</code> (e.g. <code>motor.status</code>).</li>
+        <li><code>msg.topic</code> — the NodeId of the tag being queried.</li>
+        <li><code>msg.startTime</code> / <code>msg.endTime</code> — query time window (ISO Date strings or objects).</li>
+        <li><code>msg.opcua</code> — metadata including server name, tag path, tag NodeId, query parameters and client user details.</li>
+        <li><code>msg._callId</code> — internal identifier required by <b>Read Historizing Output</b> to correlate the response.</li>
     </ul>
+    <pre><code>{
+  "topic": "ns=2;s=Maquina1.Sensores.Temperatura",
+  "payload": {
+    "nodeId": "ns=2;s=Maquina1.Sensores.Temperatura",
+    "path": "Maquina1.Sensores.Temperatura",
+    "startTime": "2026-09-13T10:00:00.000Z",
+    "endTime": "2026-09-13T10:05:00.000Z",
+    "numValuesPerNode": 100,
+    "returnBounds": false,
+    "isReadModified": false
+  },
+  "startTime": "2026-09-13T10:00:00.000Z",
+  "endTime": "2026-09-13T10:05:00.000Z",
+  "opcua": {
+    "server": "MeuServidor",
+    "tag": "Maquina1.Sensores.Temperatura",
+    "nodeId": "ns=2;s=Maquina1.Sensores.Temperatura",
+    "tagPath": "Maquina1.Sensores.Temperatura",
+    "historyDetails": {
+      "startTime": "2026-09-13T10:00:00.000Z",
+      "endTime": "2026-09-13T10:05:00.000Z",
+      "numValuesPerNode": 100,
+      "returnBounds": false,
+      "isReadModified": false
+    },
+    "users": [{ "name": "anonymous", "groups": [] }]
+  },
+  "_callId": "1713700000000_0.1234"
+}</code></pre>
 
-    <h4>4. Enumerations (DataTypes)</h4>
+    <h3>Read Historizing Output</h3>
+    <p>Sends historical records back to the waiting OPC UA client query. Must receive the <code>msg._callId</code> produced by <b>Read Historizing Input</b>.</p>
+    <p><b>Input</b>: <code>msg.payload</code> must be a JSON array of historical data points:</p>
+    <pre><code>[
+  {
+    "timestamp": "2026-09-13T10:00:00.000Z",
+    "value": 25.4,
+    "statusCode": "Good"
+  },
+  {
+    "timestamp": "2026-09-13T10:01:00.000Z",
+    "value": 25.7,
+    "statusCode": "Good"
+  }
+]</code></pre>
     <ul>
-        <li>Define custom enumeration data types mapping integer states to display strings (e.g. <code>0: Stopped</code>, <code>1: Running</code>).</li>
-        <li>Variables can select these custom Enumerations as their data type.</li>
-    </ul>
-
-    <h4>5. Methods</h4>
-    <ul>
-        <li>Define callable server methods with custom <strong>Input Arguments</strong> and <strong>Output Arguments</strong>.</li>
-        <li>Incoming method calls are routed automatically to matching <code>opcua-server-io</code> nodes (set to <code>method-input</code> mode) where flow logic handles execution and returns the result via <code>method-output</code>.</li>
-    </ul>
-
-    <h4>6. Alarms</h4>
-    <ul>
-        <li><strong>Level Alarms:</strong> Monitor numeric variables and trigger limit events (<code>highHighLimit</code>, <code>highLimit</code>, <code>lowLimit</code>, <code>lowLowLimit</code>) with custom severity.</li>
-        <li><strong>Digital Alarms:</strong> Triggered when a boolean/numeric variable matches or deviates from a configured normal state.</li>
-    </ul>
-
-    <h3>Security & Access Control</h3>
-    <ul>
-        <li><strong>Authentication:</strong> Supports anonymous login and authenticated username/password login. Passwords can be hashed automatically.</li>
-        <li><strong>Access Permissions:</strong> Each folder, variable, method, or alarm can restrict access to specified user groups (comma-separated list, e.g. <code>operator,engineer</code>). If no users are configured, permission checks are disabled.</li>
-        <li><strong>Client Certificates:</strong> Open the Certificate modal to inspect, trust, or reject incoming client certificates. Trusted certificates reside in the simple_opcua server storage.</li>
+        <li><code>timestamp</code> — UTC timestamp (ISO 8601 UTC string e.g. <code>"2026-09-13T10:00:00.000Z"</code>, <code>Date</code> object, or numeric milliseconds since epoch). <b>Note:</b> As per the OPC UA specification, timestamps must always represent UTC time.</li>
+        <li><code>value</code> — the historical value (coerced according to the tag's configured dataType, e.g. Float, Int32, Boolean).</li>
+        <li><code>statusCode</code> — standard node-opcua status code string (e.g. <code>"Good"</code>, <code>"Uncertain"</code>, <code>"Bad"</code>) or StatusCode number. Defaults to <code>"Good"</code> if omitted.</li>
     </ul>
 </script>
