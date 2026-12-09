@@ -1,106 +1,148 @@
-OPC UA client and server with a simple graphical interface for Node-RED.
+# Node-RED Simple OPC UA
 
-This package provides a simplified, highly parameterized set of nodes to establish OPC UA Servers and Clients in Node-RED without complex coding.
+Create and manage OPC UA servers and clients directly in Node-RED. Build a dynamic address space with a visual tree editor, exchange values, browse nodes, and connect OPC UA operations to your flows.
 
-Requires Node.js 22.13.0 or later and Node-RED 3.0.0 or later.
+The server supports folders, objects, variables, reusable ObjectTypes, methods, alarms, historical data, and live tree updates. The client can read and write variables, browse servers, call methods, and subscribe to values and events. Both use shared configuration nodes for connections, security, and certificates.
 
----
+Select multiple tags from a tree, choose where write values come from, and monitor server readiness during startup and address space updates.
 
-## Features Overview
+### Server editor
 
-- **Dynamic OPC UA Address Space**: Build hierarchical folders, objects, variables, and alarms dynamically from a visual tree editor or JSON.
-- **IPC Process Separation**: Server runtime runs in a child process, preventing heavy OPC UA operations from blocking the main Node-RED event loop.
-- **Rich Node-RED Integration**: Support for reading, writing, subscribing, calling methods, and managing sessions directly in Node-RED flows.
+![OPC UA server editor](./resources/editorServer.PNG)
 
----
+### Client editor
 
-## Server Functionalities
+![OPC UA client editor](./resources/editorClient.PNG)
 
-The server implementation consists of two nodes: `opc-ua-server` (the server runtime) and `opcua-server-io` (the data input/output node).
+## Nodes
 
-### 1. OPC UA Server (`opc-ua-server`)
-This node instantiates the OPC UA Server process.
-- **Visual Tree Editor**: Build folders, variables, custom objects, ObjectTypes (templates), alarms, methods, and enumerations visually.
-- **Dynamic Address Space**: Rebuild the address space at runtime by passing a new JSON tree configuration in `msg.payload`.
-- **Authentication & Authorization**: Configure users, groups, and comma-separated access permissions for folders, variables, and methods.
-- **Security Policies**: Supports multiple security policies (`None`, `Basic256Sha256`, `Aes128_Sha256_RsaOaep`, etc.) and security modes (`None`, `Sign`, `SignAndEncrypt`).
-- **Certificate Management**: Manage trusted/rejected client certificates.
+| Node | Type | Purpose |
+| --- | --- | --- |
+| `opcua-server` | Flow node | Reads and writes server variables, updates the tree, and handles server events, methods, history, and sessions. |
+| `opcua-server-config` | Configuration node | Owns a shared OPC UA server, its address space, security settings, users, and certificates. |
+| `opcua-client` | Flow node | Reads, writes, browses, subscribes, calls methods, and reads history on an OPC UA server. |
+| `opcua-client-config` | Configuration node | Manages a shared client connection and session. |
 
-### 2. Server I/O Node (`opcua-server-io`)
-Interacts with an active local server instance. It supports the following modes:
-- **Read**: Read values from server variables using a tag path or NodeId.
-- **Write**: Write values to server variables.
-- **Event**: Fire custom OPC UA events on target nodes.
-- **Events**: Stream variable read, write, and alarm events.
-- **Status**: Monitor server variable status snapshots.
-- **Active Alarms**: Query active alarms on the server.
-- **Get Sessions**: Retrieve active OPC UA client sessions.
-- **Delete Sessions**: Forcefully close specific active sessions by ID.
-- **Method Input / Output**: Route OPC UA method calls from clients into Node-RED flows and return output results.
+## OPC UA server
 
----
+Create an `opcua-server-config` from the **Server** field of an `opcua-server` node. Configure the server name, port, security, users, and address space. Multiple `opcua-server` flow nodes can use the same configuration; the server runs in a separate process from Node-RED.
 
-### Supported Variable Data Types, Arrays & Matrices
+The tree editor supports folders, objects, variables, reusable ObjectTypes, methods, alarms, enumerations, and namespaces. The following is a small example:
 
-The server supports the following standard OPC UA data types, including arrays and matrices:
+```json
+{
+  "folders": [
+    {
+      "name": "Factory",
+      "variables": [
+        { "name": "Speed", "type": "Int32", "value": 0, "access": "readwrite" },
+        { "name": "Running", "type": "Boolean", "value": false, "access": "readwrite" }
+      ]
+    }
+  ],
+  "objects": [],
+  "objectsTypes": [],
+  "enumerations": [],
+  "nameSpaces": [{ "id": 2, "name": "urn:my:factory" }]
+}
+```
 
-- **Integers**: `Int16`, `UInt16`, `Int32`, `UInt32`, `Int64`
-- **Floats**: `Float`
-- **Others**: `Boolean`, `String`, `ByteString`
-- **Arrays (1D)**: Pass standard JavaScript arrays or JSON arrays as values (e.g., `[1, 2, 3, 4]` or `"[1, 2, 3, 4]"`).
-- **Multi-Dimensional Arrays (Matrices)**: Pass nested arrays. The dimensions are automatically detected based on the shape (e.g., `[[1, 2], [3, 4]]` is registered as a 2x2 matrix with dimensions `[2, 2]`, and `[[[1, 2], [3, 4]], [[5, 6], [7, 8]]]` as a 2x2x2 matrix).
+With generated NodeIds, the example variables are `ns=2;s=Factory.Speed` and `ns=2;s=Factory.Running`. Nodes may also use explicitly configured string or numeric NodeIds.
 
-*Note on 64-bit Integers (`Int64`/`UInt64`):*
-- *Scalars are represented as `[high, low]` arrays (e.g., `[0, 100]` for the value 100).*
-- *Arrays of 64-bit integers are represented as arrays of doublets (e.g., `[[0, 100], [0, 200]]`).*
-- *They are handled internally using JavaScript `BigInt`.*
+### Server modes
 
----
+| Mode | Purpose |
+| --- | --- |
+| **Read / Write** | Read or write one or more server variables. |
+| **Update Tree** | Synchronize the server address space with the tree in `msg.payload`. |
+| **Server State** | Emit server lifecycle and readiness changes. |
+| **Event / Events Server** | Fire an OPC UA event or stream server read, write, and alarm events. |
+| **Status Server / Active Alarms** | Return a server snapshot or the active alarm list. |
+| **Get Sessions / Delete Sessions** | List or close client sessions. |
+| **Validate Login** | Validate a username and password against the configured server users. |
+| **Method Input / Method Output** | Receive OPC UA method calls and return their results through a Node-RED flow. |
+| **Read Historizing Input / Output** | Receive history-read requests and return historical samples from a Node-RED flow. |
 
-## Client Functionalities
+### Select and read or write variables
 
-The client implementation consists of `opcua-client-config` (shared connection configuration) and `opcua-client` (the action node).
+In **Read** or **Write** mode, open **Select tag from tree** to add multiple variables. Choose **Identifier** as `NodeId` (default) or `Path`. The selector uses the tree saved in the server configuration; runtime-only tree updates do not change the editor's saved tree.
 
-### 1. Client Connection Config (`opcua-client-config`)
-Manages connection configuration to an external OPC UA server.
-- **Connection Strategy**: Limit reconnect retries to fail fast when servers are offline.
-- **Authentication**: Supports anonymous or username/password authentication.
-- **Session Caching**: Caches and reuse client sessions and method definitions.
-- **Address Space Browser**: Provides an endpoint for browsing the server address space directly in the Node-RED editor.
+For **Write**, each selected variable can read its value from a separate `msg`, `flow`, or `global` property. When selected items are configured, an input without a non-empty array in `msg.payload` uses those items. A non-empty array in `msg.payload` takes precedence.
 
-### 2. OPC UA Client (`opcua-client`)
-Performs actions on the configured OPC UA server. It operates in the following modes:
-- **Read**: Batch read selected variables.
-- **Write**: Batch write values with automatic type resolution.
-- **Browse**: Browse child nodes of one or more node paths.
-- **Browse Recursive**: Recursively search all nodes starting from specified NodeIds, returning resolved type definitions, values, descriptions, and method arguments in optimized batched reads.
-- **Method**: Call OPC UA methods on the server.
-- **Subscription**: Subscribe to variable value updates (minimum 50ms sampling/publishing).
-- **Events**: Subscribe to OPC UA events.
+You can also supply an explicit batch. With **Identifier = NodeId**:
 
----
+```js
+// Read
+msg.payload = [
+    { name: "Speed", path: "ns=2;s=Factory.Speed" },
+    { name: "Running", path: "ns=2;s=Factory.Running" }
+];
+return msg;
+```
 
-## Editor Interfaces
+```js
+// Write
+msg.payload = [
+    { name: "Speed", path: "ns=2;s=Factory.Speed", value: 120 },
+    { name: "Running", path: "ns=2;s=Factory.Running", value: true }
+];
+return msg;
+```
 
-### Server Editor
-![Server Editor](./resources/editorServer.PNG)
+With **Identifier = Path**, use logical paths such as `Factory.Speed` in `path`. Successful batch operations return an array with each item's name, identifier, value, and status. The node reports failed items to a Node-RED Catch node.
 
-### Client Editor
-![Client Editor](./resources/editorClient.PNG)
+### Server state and tree updates
 
----
+A **Server State** node emits messages when its shared server changes state:
 
+```json
+{
+  "topic": "MyServer",
+  "payload": {
+    "status": "running",
+    "ready": true,
+    "server": "MyServer",
+    "endpoint": "opc.tcp://hostname:4840/"
+  }
+}
+```
 
+`status` can be `starting`, `updating`, `running`, or `error`. Use a Switch node on `msg.payload.ready` to trigger a flow when the server is ready. Read and write requests sent during startup or an update wait for that operation to finish.
 
+For **Update Tree**, place the complete tree object in `msg.payload`. The update synchronizes the server with that tree: include every node that must remain available, including variables with numeric NodeIds. Nodes omitted from the new tree can be removed.
 
-### Support the Project
+### Server data types
+
+Built-in variable types include `Int16`, `UInt16`, `Int32`, `UInt32`, `Int64`, `Float`, `Boolean`, `String`, `ByteString`, and `LocalizedText`, as well as configured enumerations. Arrays and matrices are supported for applicable types. For example, `[[1, 2], [3, 4]]` defines a two-dimensional array.
+
+For `Int64`, use a decimal string for values outside JavaScript's safe integer range. Server-node reads return safe values as numbers and larger values as decimal strings to preserve precision. OPC UA protocol values may also use the standard `[high, low]` representation.
+
+### Security and certificates
+
+The server configuration supports anonymous and username/password sessions, user groups, access permissions, security policies and modes, and trusted/rejected client certificate management. Certificates are stored under `simple_opcua/server/<serverName>` relative to the Node-RED flow directory. Use distinct server names for separate certificate stores.
+
+## OPC UA client
+
+Create an `opcua-client-config` from the **Connection** field of an `opcua-client` node. The configuration manages the server endpoint, security, authentication, connection behavior, and shared session. Client certificates are stored under `simple_opcua/client/<clientName>` relative to the Node-RED flow directory.
+
+| Mode | Purpose |
+| --- | --- |
+| **Read / Write** | Batch read and write selected nodes; write resolves types when needed. |
+| **Browse / Browse Recursive** | Browse the server address space from one or more NodeIds. |
+| **Method** | Call OPC UA methods. |
+| **Subscription** | Subscribe to value changes; sampling and publishing intervals have a 50 ms minimum. |
+| **Events** | Subscribe to OPC UA events. |
+| **Get Subscription ID** | Return the internal subscription ID. |
+| **Read History** | Request historical values for selected nodes and a time range. |
+
+Use the client browse tree to select items. In Write mode, configure a `msg`, `flow`, or `global` source for each selected variable. A non-empty array in `msg.payload` can also supply items directly.
+
+## Support
+
 If you find this project useful, please support its development:
 
 <a href="https://buymeacoffee.com/vitormnm">
     <img src="./resources/bmc-button.svg" alt="Buy Me A Coffee" width="200">
 </a>
 
-
-[@vitormnm](https://vitormiao.com/)
-
-[![MIT License](https://img.shields.io/badge/License-MIT-green.svg)](https://choosealicense.com/licenses/mit/)
+[@vitormnm](https://vitormiao.com/) · [MIT License](./LICENSE)
