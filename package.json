@@ -1,6 +1,6 @@
 {
   "name": "@vitormnm/node-red-simple-opcua",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "publishConfig": {
     "access": "public"
   },
@@ -19,7 +19,7 @@
     "test": ""
   },
   "engines": {
-    "node": ">=22.13.0"
+    "node": ">=24"
   },
   "author": {
     "name": "Vitor Mião",
@@ -33,7 +33,7 @@
     "opcua-server"
   ],
   "dependencies": {
-    "node-opcua": "2.191.0"
+    "node-opcua": "2.192.0"
   },
   "repository": {
     "type": "git",
