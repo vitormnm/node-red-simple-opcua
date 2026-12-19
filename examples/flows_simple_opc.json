@@ -280,12 +280,21 @@
       "f61820792b5d0f91",
       "828f48e381891aad",
       "07fd5ccbcf7f8355",
-      "17f926ea45ca343f"
+      "17f926ea45ca343f",
+      "7cdbb03cde7a78ab",
+      "726aef82f467d5b4",
+      "4cdb9cb455f0660f",
+      "f21df807b78ac43d",
+      "5c4f95a9c87a3a4c",
+      "320e537424251cb7",
+      "791179dce19bab3d",
+      "717aada7eef87d66",
+      "9829a6a91d5c4f6c"
     ],
-    "x": 54,
+    "x": 34,
     "y": 959,
-    "w": 1072,
-    "h": 522
+    "w": 1092,
+    "h": 702
   },
   {
     "id": "bcd564ade7dcb862",
@@ -307,7 +316,7 @@
       "1f1d5078c5d17d9e"
     ],
     "x": 54,
-    "y": 1579,
+    "y": 1779,
     "w": 832,
     "h": 142
   },
@@ -338,7 +347,7 @@
       "0f99e2a99af9b73a"
     ],
     "x": 54,
-    "y": 1779,
+    "y": 1979,
     "w": 832,
     "h": 302
   },
@@ -2042,7 +2051,7 @@
     "samplingInterval": 250,
     "publishingInterval": 250,
     "x": 450,
-    "y": 1680,
+    "y": 1880,
     "wires": [
       [
         "3a04960b4288ab27"
@@ -2072,7 +2081,7 @@
     "payload": "",
     "payloadType": "date",
     "x": 200,
-    "y": 1680,
+    "y": 1880,
     "wires": [
       [
         "51e9372ebbb4456c"
@@ -2093,7 +2102,7 @@
     "statusVal": "",
     "statusType": "auto",
     "x": 780,
-    "y": 1680,
+    "y": 1880,
     "wires": []
   },
   {
@@ -2104,7 +2113,7 @@
     "name": "events",
     "info": "",
     "x": 130,
-    "y": 1620,
+    "y": 1820,
     "wires": []
   },
   {
@@ -2271,7 +2280,7 @@
     "z": "70fa2b9d6476bd46",
     "g": "505150e06f53db35",
     "name": "levelAlarm1-Acknowledge",
-    "func": "\n\nmsg.payload = [\n    {\n        \"name\": \"metodo1\",\n        \"nodeID\": \"ns=2;s=myServer1.folderAlarms.levelAlarm1-Acknowledge\",\n        \"inputs\": [\n            {\n                \"name\": \"i1\",\n                \"type\": \"ByteString\",\n                \"value\": \"\"\n            },\n            {\n                \"name\": \"i2\",\n                \"type\": \"LocalizedText\",\n                \"value\": \"\"\n            },\n        ]\n    },\n\n\n]\nreturn msg;",
+    "func": "\n\nmsg.payload = [\n    {\n        \"name\": \"metodo1\",\n        \"objectId\": \"ns=2;s=myServer1.folderAlarms.levelAlarm1\",\n        \"methodID\": \"ns=0;i=9111\",\n        \"inputs\": [\n            {\n                \"name\": \"i1\",\n                \"type\": \"ByteString\",\n                \"value\": \"\"\n            },\n            {\n                \"name\": \"i2\",\n                \"type\": \"LocalizedText\",\n                \"value\": \"\"\n            },\n        ]\n    },\n\n\n]\nreturn msg;",
     "outputs": 1,
     "timeout": 0,
     "noerr": 0,
@@ -2326,7 +2335,7 @@
     "samplingInterval": 250,
     "publishingInterval": 250,
     "x": 450,
-    "y": 1880,
+    "y": 2080,
     "wires": [
       [
         "1fd75b3f2aac6c48"
@@ -2341,7 +2350,7 @@
     "name": "browse ",
     "info": "",
     "x": 130,
-    "y": 1820,
+    "y": 2020,
     "wires": []
   },
   {
@@ -2367,7 +2376,7 @@
     "payload": "",
     "payloadType": "date",
     "x": 200,
-    "y": 1880,
+    "y": 2080,
     "wires": [
       [
         "3049f81a29646e7f"
@@ -2388,7 +2397,7 @@
     "statusVal": "",
     "statusType": "auto",
     "x": 660,
-    "y": 1880,
+    "y": 2080,
     "wires": []
   },
   {
@@ -2403,7 +2412,7 @@
     "samplingInterval": 250,
     "publishingInterval": 250,
     "x": 610,
-    "y": 2040,
+    "y": 2240,
     "wires": [
       [
         "1f162987d1d7b358"
@@ -2433,7 +2442,7 @@
     "payload": "",
     "payloadType": "date",
     "x": 180,
-    "y": 2040,
+    "y": 2240,
     "wires": [
       [
         "95bc2804968a1254"
@@ -2454,7 +2463,7 @@
     "statusVal": "",
     "statusType": "auto",
     "x": 780,
-    "y": 2040,
+    "y": 2240,
     "wires": []
   },
   {
@@ -2471,7 +2480,7 @@
     "finalize": "",
     "libs": [],
     "x": 380,
-    "y": 2040,
+    "y": 2240,
     "wires": [
       [
         "1999ad96409ce9bb"
@@ -2566,6 +2575,203 @@
     "wires": []
   },
   {
+    "id": "7cdbb03cde7a78ab",
+    "type": "comment",
+    "z": "70fa2b9d6476bd46",
+    "g": "505150e06f53db35",
+    "name": "method confirm",
+    "info": "",
+    "x": 140,
+    "y": 1500,
+    "wires": []
+  },
+  {
+    "id": "726aef82f467d5b4",
+    "type": "opcua-client",
+    "z": "70fa2b9d6476bd46",
+    "g": "505150e06f53db35",
+    "name": "client method",
+    "connection": "b09a1570957d3c44",
+    "mode": "method",
+    "selectedItems": "[]",
+    "samplingInterval": 250,
+    "publishingInterval": 250,
+    "subscriptionMode": "replace",
+    "historyStartTime": "startTime",
+    "historyStartTimeType": "msg",
+    "historyEndTime": "endTime",
+    "historyEndTimeType": "msg",
+    "readValuesRecursive": true,
+    "x": 810,
+    "y": 1540,
+    "wires": [
+      [
+        "5c4f95a9c87a3a4c"
+      ]
+    ]
+  },
+  {
+    "id": "4cdb9cb455f0660f",
+    "type": "inject",
+    "z": "70fa2b9d6476bd46",
+    "g": "505150e06f53db35",
+    "name": "",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "",
+    "payload": "",
+    "payloadType": "date",
+    "x": 180,
+    "y": 1540,
+    "wires": [
+      [
+        "f21df807b78ac43d"
+      ]
+    ]
+  },
+  {
+    "id": "f21df807b78ac43d",
+    "type": "function",
+    "z": "70fa2b9d6476bd46",
+    "g": "505150e06f53db35",
+    "name": "levelAlarm1 confirm ",
+    "func": "\n\nmsg.payload = [\n    {\n        \"name\": \"metodo1\",\n        \"objectId\": \"ns=2;s=myServer1.folderAlarms.levelAlarm1\",\n        \"methodID\": \"ns=0;i=9113\",\n        \"inputs\": [\n            {\n                \"name\": \"i1\",\n                \"type\": \"ByteString\",\n                \"value\": \"\"\n            },\n            {\n                \"name\": \"i2\",\n                \"type\": \"LocalizedText\",\n                \"value\": \"\"\n            },\n        ]\n    },\n\n\n]\nreturn msg;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 470,
+    "y": 1540,
+    "wires": [
+      [
+        "726aef82f467d5b4"
+      ]
+    ]
+  },
+  {
+    "id": "5c4f95a9c87a3a4c",
+    "type": "debug",
+    "z": "70fa2b9d6476bd46",
+    "g": "505150e06f53db35",
+    "name": "debug 22",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "false",
+    "statusVal": "",
+    "statusType": "auto",
+    "x": 970,
+    "y": 1540,
+    "wires": []
+  },
+  {
+    "id": "320e537424251cb7",
+    "type": "function",
+    "z": "70fa2b9d6476bd46",
+    "g": "505150e06f53db35",
+    "name": "confirm by objectId",
+    "func": "msg.payload = [\n    {\n        \"name\": \"method1\",\n        \"objectId\": \"ns=2;s=myServer1.folderAlarms.digitalAlarm1\",\n        \"methodID\": \"ns=0;i=9113\",\n        \"inputs\": [\n            {\n                \"name\": \"input1\",\n                \"type\": \"ByteString\",\n                //Buffer eventID\n                \"value\": Buffer.from([246, 112, 20, 156, 78, 102, 23, 227, 22, 239, 112, 224, 54, 197, 229, 157, 0, 0, 0, 5]) \n            },\n            {\n                \"name\": \"input2\",\n                \"type\": \"LocalizedText\",\n                \"value\": \"Acknowledged by operator\"\n            }\n        ]\n    },\n\n\n]\nreturn msg;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 450,
+    "y": 1620,
+    "wires": [
+      [
+        "791179dce19bab3d"
+      ]
+    ]
+  },
+  {
+    "id": "791179dce19bab3d",
+    "type": "opcua-client",
+    "z": "70fa2b9d6476bd46",
+    "g": "505150e06f53db35",
+    "name": "client Confirm",
+    "connection": "b09a1570957d3c44",
+    "mode": "method",
+    "selectedItems": "[]",
+    "samplingInterval": 250,
+    "publishingInterval": 250,
+    "subscriptionMode": "replace",
+    "historyStartTime": "startTime",
+    "historyStartTimeType": "msg",
+    "historyEndTime": "endTime",
+    "historyEndTimeType": "msg",
+    "readValuesRecursive": true,
+    "x": 690,
+    "y": 1620,
+    "wires": [
+      [
+        "9829a6a91d5c4f6c"
+      ]
+    ]
+  },
+  {
+    "id": "717aada7eef87d66",
+    "type": "inject",
+    "z": "70fa2b9d6476bd46",
+    "g": "505150e06f53db35",
+    "name": "",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "",
+    "payload": "",
+    "payloadType": "date",
+    "x": 160,
+    "y": 1620,
+    "wires": [
+      [
+        "320e537424251cb7"
+      ]
+    ]
+  },
+  {
+    "id": "9829a6a91d5c4f6c",
+    "type": "debug",
+    "z": "70fa2b9d6476bd46",
+    "g": "505150e06f53db35",
+    "name": "debug 23",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "false",
+    "statusVal": "",
+    "statusType": "auto",
+    "x": 860,
+    "y": 1620,
+    "wires": []
+  },
+  {
     "id": "e834b8d4e261f949",
     "type": "opcua-client",
     "z": "70fa2b9d6476bd46",
@@ -2577,7 +2783,7 @@
     "samplingInterval": 250,
     "publishingInterval": 250,
     "x": 480,
-    "y": 1940,
+    "y": 2140,
     "wires": [
       [
         "0f99e2a99af9b73a"
@@ -2607,7 +2813,7 @@
     "payload": "",
     "payloadType": "date",
     "x": 200,
-    "y": 1940,
+    "y": 2140,
     "wires": [
       [
         "e834b8d4e261f949"
@@ -2628,7 +2834,7 @@
     "statusVal": "",
     "statusType": "auto",
     "x": 700,
-    "y": 1940,
+    "y": 2140,
     "wires": []
   },
   {
