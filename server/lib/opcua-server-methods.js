@@ -18,7 +18,7 @@ class OpcUaServerMethods {
 
     constructor(options) {
         this.addressSpace = options.addressSpace
-        this.node = options.addressSpace
+        this.node = options.node
         this.registry = options.registry
 
 
@@ -37,6 +37,7 @@ class OpcUaServerMethods {
         this.confirmTypeMethod()
         this.conditionRefreshMethod()
         this.addCommentMethod()
+        this.retainedStateMethods()
     }
 
     confirmTypeMethod() {
@@ -151,13 +152,11 @@ class OpcUaServerMethods {
         conditionRefreshMethod.bindMethod(
             (inputArguments, context, callback) => {
 
-                const subscriptionId = inputArguments[0].value;
-
                 var ActiveAlarms = this.registry.getActiveAlarms(this.node)
 
 
                 ActiveAlarms.forEach(element => {
-                    const alarmNode = element.alarmNode
+                    const alarmNode = element.alarm || element.alarmNode
 
                     alarmNode.raiseNewCondition({
                         message: element.message,
@@ -182,7 +181,7 @@ class OpcUaServerMethods {
                     statusCode: StatusCodes.Good,
                     outputArguments: [{
                         dataType: DataType.String,
-                        value: JSON.stringify(ActiveAlarms)
+                        value: JSON.stringify(this.registry.getActiveAlarmsSnapshot(this.node))
                     }]
                 });
 
@@ -194,7 +193,59 @@ class OpcUaServerMethods {
         );
     }
 
+    retainedStateMethods() {
+        const namespace = this.addressSpace.getNamespace(2);
+        const controlNodeId = "ns=2;s=NodeRedSimpleOpcUa.Control";
+        const controlNode = namespace.addObject({
+            organizedBy: this.addressSpace.rootFolder.objects,
+            browseName: "NodeRedSimpleOpcUaControl",
+            displayName: "Node-RED Simple OPC UA Control",
+            nodeId: controlNodeId
+        });
+
+        const addSnapshotMethod = (name, handler) => {
+            const method = namespace.addMethod(controlNode, {
+                browseName: name,
+                displayName: name,
+                nodeId: controlNodeId + "." + name,
+                outputArguments: [{
+                    name: "json",
+                    description: { text: "JSON snapshot" },
+                    dataType: DataType.String
+                }]
+            });
+
+            method.bindMethod((inputArguments, context, callback) => {
+                try {
+                    callback(null, {
+                        statusCode: StatusCodes.Good,
+                        outputArguments: [{
+                            dataType: DataType.String,
+                            value: JSON.stringify(handler())
+                        }]
+                    });
+                } catch (error) {
+                    callback(null, { statusCode: StatusCodes.BadInternalError });
+                }
+            });
+        };
+
+        addSnapshotMethod("GetActiveAlarms", () => {
+            const alarms = this.registry.getActiveAlarms(this.node);
+            alarms.forEach((alarm) => {
+                alarm.alarm.raiseNewCondition({
+                    message: alarm.message,
+                    severity: alarm.severity,
+                    retain: alarm.retain
+                });
+            });
+            return this.registry.getActiveAlarmsSnapshot(this.node);
+        });
+
+        addSnapshotMethod("GetActiveEvents", () => this.registry.getRetainedEvents(this.node));
+    }
+
 
 }
 
-module.exports = { OpcUaServerMethods } 
+module.exports = { OpcUaServerMethods }

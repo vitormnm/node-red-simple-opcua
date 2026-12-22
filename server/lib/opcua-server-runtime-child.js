@@ -985,7 +985,7 @@ class OpcUaServerProcess {
 
     readActiveAlarms(msg, nodeId) {
         try {
-            const result = registry.getActiveAlarms(this.node);
+            const result = registry.getActiveAlarmsSnapshot(this.node);
             const safeResult = Array.isArray(result) ? result : [];
 
             const msg2 = Object.assign({}, msg || {}, {

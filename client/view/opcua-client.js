@@ -981,7 +981,7 @@
 
         var isSubscription = mode === "subscription" || mode === "events";
         var isHistory = mode === "readHistory";
-        var supportsSelection = mode !== "getSubscriptionId";
+        var supportsSelection = mode !== "getSubscriptionId" && mode !== "getAlarms" && mode !== "getEvents";
         var isRecursive = mode === "browse" || mode === "browseRecursive";
 
         $(".opcua-client-subscription-row").toggle(isSubscription);
@@ -1044,7 +1044,9 @@
                 "getSubscriptionId": "getSubscriptionId",
                 "subscription": "Subscription",
                 "events": "Events",
-                "readHistory": "Read History"
+                "readHistory": "Read History",
+                "getAlarms": "Get Alarms",
+                "getEvents": "Get Events"
             };
             var modeName = modeLabels[this.mode] || this.mode || "Read";
             return "client(" + modeName + ")";

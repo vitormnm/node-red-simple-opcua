@@ -6,6 +6,7 @@ const pendingCalls = new Map();
 const accessListeners = new Map();
 const childs = new Map();
 const activeAlarms = new Map();
+const retainedEvents = new Map();
 const historizingHandlers = new Map();
 const pendingHistorizingCalls = new Map();
 
@@ -40,6 +41,8 @@ function registerChild(serverName, child) {
 
 function unregisterServer(nodeId) {
     servers.delete(nodeId);
+    activeAlarms.delete(nodeId);
+    retainedEvents.delete(nodeId);
 }
 
 function unregisterServerNames(name) {
@@ -234,13 +237,18 @@ function registerActiveAlarms(alarm, message, severity, retain, node) {
         x => x.alarm.nodeId.toString() !== alarmNodeId
     );
 
-    if (retain) {
+    const isActive = alarm.activeState && alarm.activeState.id
+        ? alarm.activeState.id.readValue().value.value
+        : true;
+
+    if (retain && isActive) {
         // adiciona novo
         novaLista.push({
             alarm,
             message,
             severity,
-            retain
+            retain,
+            activeState: isActive
         });
     }
 
@@ -250,23 +258,39 @@ function registerActiveAlarms(alarm, message, severity, retain, node) {
 
 function getActiveAlarms(node) {
     try {
-
-
         var lista = activeAlarms.get(node.id) ?? [];
         var saida = []
 
-
         lista.forEach(element => {
-
             const alarmNode = element.alarm
-            const ConditionName = alarmNode.getPropertyByName("ConditionName").readValue().value.value;
-            const SourceName = alarmNode.getPropertyByName("SourceName").readValue().value.value;
-            const isActive = alarmNode.activeState.id.readValue().value.value;
-            const isAcked = alarmNode.ackedState.id.readValue().value.value;
-            const ConfirmedState = alarmNode.confirmedState.id.readValue().value.value;
+            const readProperty = (name, fallback) => {
+                try {
+                    const property = alarmNode && alarmNode.getPropertyByName
+                        ? alarmNode.getPropertyByName(name)
+                        : null;
+                    return property ? property.readValue().value.value : fallback;
+                } catch (error) {
+                    return fallback;
+                }
+            };
+            const readState = (stateName, fallback) => {
+                try {
+                    const state = alarmNode && alarmNode[stateName];
+                    return state && state.id ? state.id.readValue().value.value : fallback;
+                } catch (error) {
+                    return fallback;
+                }
+            };
 
+            const ConditionName = readProperty("ConditionName", alarmNode && alarmNode.browseName
+                ? alarmNode.browseName.name
+                : "");
+            const SourceName = readProperty("SourceName", "");
+            const isActive = readState("activeState", element.activeState !== false);
+            const isAcked = readState("ackedState", false);
+            const ConfirmedState = readState("confirmedState", false);
 
-
+            if (!isActive) return;
             saida.push({
                 activeState: isActive,
                 message: element.message,
@@ -283,7 +307,8 @@ function getActiveAlarms(node) {
                     description: alarmNode.description,
                     nodeClass: alarmNode.nodeClass,
                     typeDefinition: alarmNode.typeDefinition
-                }
+                },
+                alarm: alarmNode
             })
         });
 
@@ -295,8 +320,60 @@ function getActiveAlarms(node) {
     } catch (error) {
         console.error("getActiveAlarms")
         console.error(error)
+        return [];
     }
 
+}
+
+function serializeAlarmNode(alarmNode) {
+    if (!alarmNode) return null;
+
+    return {
+        nodeId: alarmNode.nodeId && alarmNode.nodeId.toString
+            ? alarmNode.nodeId.toString()
+            : alarmNode.nodeId,
+        browseName: alarmNode.browseName && alarmNode.browseName.name
+            ? alarmNode.browseName.name
+            : alarmNode.browseName,
+        displayName: alarmNode.displayName && alarmNode.displayName.text
+            ? alarmNode.displayName.text
+            : alarmNode.displayName,
+        description: alarmNode.description && alarmNode.description.text
+            ? alarmNode.description.text
+            : alarmNode.description,
+        nodeClass: alarmNode.nodeClass,
+        typeDefinition: alarmNode.typeDefinition && alarmNode.typeDefinition.toString
+            ? alarmNode.typeDefinition.toString()
+            : alarmNode.typeDefinition
+    };
+}
+
+function getActiveAlarmsSnapshot(node) {
+    return getActiveAlarms(node).map((alarm) => {
+        const snapshot = Object.assign({}, alarm, {
+            alarmNode: serializeAlarmNode(alarm.alarmNode)
+        });
+        delete snapshot.alarm;
+        return snapshot;
+    });
+}
+
+function registerRetainedEvent(event) {
+    if (!event || !event.serverId || !event.nodeID) return;
+
+    const serverEvents = retainedEvents.get(event.serverId) || new Map();
+    const key = String(event.operation || "event") + ":" + String(event.nodeID);
+    serverEvents.set(key, Object.assign({}, event));
+    retainedEvents.set(event.serverId, serverEvents);
+}
+
+function getRetainedEvents(node) {
+    const serverEvents = retainedEvents.get(node && node.id);
+    if (!serverEvents) return [];
+
+    return Array.from(serverEvents.values()).map((event) => Object.assign({}, event, {
+        alarmNode: serializeAlarmNode(event.alarmNode)
+    }));
 }
 
 function unregisterAccessListener(listenerId) {
@@ -304,6 +381,8 @@ function unregisterAccessListener(listenerId) {
 }
 
 function emitTagAccess(event) {
+    registerRetainedEvent(event);
+
     accessListeners.forEach((listener) => {
         if (!listener || typeof listener.enqueueAccessEvent !== "function") {
             return;
@@ -338,4 +417,6 @@ module.exports = {
     emitTagAccess,
     registerActiveAlarms,
     getActiveAlarms,
+    getActiveAlarmsSnapshot,
+    getRetainedEvents,
 };

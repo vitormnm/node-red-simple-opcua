@@ -25,6 +25,7 @@ const { OpcUaClientMethodService } = require("./lib/opcua-client-method-service"
 const { OpcUaClientSubscriptionService } = require("./lib/opcua-client-subscription-service");
 const { OpcUaClientSubscriptionIdService } = require("./lib/opcua-client-subscription-id-service");
 const { OpcUaClientHistoryService } = require("./lib/opcua-client-history-service");
+const { OpcUaClientRetainedStateService } = require("./lib/opcua-client-retained-state-service");
 const path = require("path");
 
 
@@ -91,6 +92,7 @@ module.exports = function (RED) {
         const subscriptionService = new OpcUaClientSubscriptionService();
         const subscriptionIdService = new OpcUaClientSubscriptionIdService();
         const historyService = new OpcUaClientHistoryService(RED);
+        const retainedStateService = new OpcUaClientRetainedStateService();
 
         node.on("input", async function (msg, send, done) {
             send = send || function () {
@@ -159,6 +161,9 @@ module.exports = function (RED) {
                 } else if (node.mode === "readHistory") {
                     payload = await historyService.execute(node, msg, session);
                     node.status({ fill: "green", shape: "dot", text: "read history " + payload.length + " nodes" });
+                } else if (node.mode === "getAlarms" || node.mode === "getEvents") {
+                    payload = await retainedStateService.execute(node, session);
+                    node.status({ fill: "green", shape: "dot", text: node.mode + " " + payload.length });
                 } else {
                     throw new Error("Unsupported OPC UA client mode: " + node.mode);
                 }
