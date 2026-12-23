@@ -136,7 +136,9 @@
                 <div class="opcua-help-content">
                     <p>Refreshes the server's in-memory retained list and returns all entries in one message. No selected items are required.</p>
                     <p>Use mode <code>getAlarms</code> for active retained alarms or <code>getEvents</code> for the latest retained event per operation and node.</p>
+                    <p>On third-party servers, <code>getEvents</code> uses OPC UA ConditionRefresh and returns the events received between RefreshStart and RefreshEnd. Set <code>msg.opcua.nodeId</code> to a different event notifier if needed. ConditionRefresh returns retained conditions, not general event history.</p>
                     <p><strong>Output:</strong> <code>msg.payload</code> is an array containing the complete snapshot returned by the server.</p>
+                    <p>For entries containing <code>EventType</code>, <code>EventTypeName</code> contains the type's DisplayName, or <code>null</code> if it cannot be read.</p>
                 </div>
             </details>
 

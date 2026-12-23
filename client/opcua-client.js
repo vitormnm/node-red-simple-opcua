@@ -162,7 +162,7 @@ module.exports = function (RED) {
                     payload = await historyService.execute(node, msg, session);
                     node.status({ fill: "green", shape: "dot", text: "read history " + payload.length + " nodes" });
                 } else if (node.mode === "getAlarms" || node.mode === "getEvents") {
-                    payload = await retainedStateService.execute(node, session);
+                    payload = await retainedStateService.execute(node, session, msg);
                     node.status({ fill: "green", shape: "dot", text: node.mode + " " + payload.length });
                 } else {
                     throw new Error("Unsupported OPC UA client mode: " + node.mode);
