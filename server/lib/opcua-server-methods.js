@@ -35,9 +35,7 @@ class OpcUaServerMethods {
     start() {
         this.acknowledgeTypeMethod()
         this.confirmTypeMethod()
-        this.conditionRefreshMethod()
         this.addCommentMethod()
-        this.retainedStateMethods()
     }
 
     confirmTypeMethod() {
@@ -141,108 +139,6 @@ class OpcUaServerMethods {
             }
         );
 
-    }
-
-
-    conditionRefreshMethod() {
-        const conditionType = this.addressSpace.findObjectType("ConditionType");
-
-        const conditionRefreshMethod = conditionType.getMethodByName("ConditionRefresh");
-
-        conditionRefreshMethod.bindMethod(
-            (inputArguments, context, callback) => {
-
-                var ActiveAlarms = this.registry.getActiveAlarms(this.node)
-
-
-                ActiveAlarms.forEach(element => {
-                    const alarmNode = element.alarm || element.alarmNode
-
-                    alarmNode.raiseNewCondition({
-                        message: element.message,
-                        severity: element.severity,
-                        retain: element.retain
-                    });
-
-                });
-                
-
-                // for (const [, state] of retainedAlarms) {
-                //     const alarm = state.alarm;
-
-                //     alarm.raiseNewCondition({
-                //         message: state.message,
-                //         severity: state.severity,
-                //         retain: state.retain
-                //     });
-                // }
-
-                callback(null, {
-                    statusCode: StatusCodes.Good,
-                    outputArguments: [{
-                        dataType: DataType.String,
-                        value: JSON.stringify(this.registry.getActiveAlarmsSnapshot(this.node))
-                    }]
-                });
-
-
-                // reenviar alarmes ativos
-                // aqui você percorre seus alarmes e dispara eventos novamente
-
-            }
-        );
-    }
-
-    retainedStateMethods() {
-        const namespace = this.addressSpace.getNamespace(2);
-        const controlNodeId = "ns=2;s=NodeRedSimpleOpcUa.Control";
-        const controlNode = namespace.addObject({
-            organizedBy: this.addressSpace.rootFolder.objects,
-            browseName: "NodeRedSimpleOpcUaControl",
-            displayName: "Node-RED Simple OPC UA Control",
-            nodeId: controlNodeId
-        });
-
-        const addSnapshotMethod = (name, handler) => {
-            const method = namespace.addMethod(controlNode, {
-                browseName: name,
-                displayName: name,
-                nodeId: controlNodeId + "." + name,
-                outputArguments: [{
-                    name: "json",
-                    description: { text: "JSON snapshot" },
-                    dataType: DataType.String
-                }]
-            });
-
-            method.bindMethod((inputArguments, context, callback) => {
-                try {
-                    callback(null, {
-                        statusCode: StatusCodes.Good,
-                        outputArguments: [{
-                            dataType: DataType.String,
-                            value: JSON.stringify(handler())
-                        }]
-                    });
-                } catch (error) {
-                    callback(null, { statusCode: StatusCodes.BadInternalError });
-                }
-            });
-        };
-
-        addSnapshotMethod("GetActiveAlarms", () => {
-            const alarms = this.registry.getActiveAlarms(this.node);
-            alarms.forEach((alarm) => {
-                alarm.alarm.raiseNewCondition({
-                    message: alarm.message,
-                    severity: alarm.severity,
-                    retain: alarm.retain
-                });
-            });
-            return this.registry.getActiveAlarmsSnapshot(this.node);
-        });
-
-        addSnapshotMethod("GetActiveEvents", () => this.registry.getRetainedEvents(this.node));
     }
 
 

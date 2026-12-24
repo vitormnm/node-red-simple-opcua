@@ -13,31 +13,16 @@ const {
     or
 } = require("node-opcua");
 
-const CONTROL_OBJECT_ID = "ns=2;s=NodeRedSimpleOpcUa.Control";
 const CONDITION_TYPE_ID = "ns=0;i=2782";
 const CONDITION_REFRESH_ID = "ns=0;i=3875";
 const SERVER_NODE_ID = "ns=0;i=2253";
 const ALARM_CONDITION_TYPE = "ns=0;i=2915";
 const REFRESH_START_EVENT_TYPE = "ns=0;i=2787";
 const REFRESH_END_EVENT_TYPE = "ns=0;i=2788";
-const METHOD_IDS = {
-    getAlarms: CONTROL_OBJECT_ID + ".GetActiveAlarms",
-    getEvents: CONTROL_OBJECT_ID + ".GetActiveEvents"
-};
 
 class OpcUaClientRetainedStateService {
     async execute(node, session, msg) {
-        const methodId = node.mode === "getEvents" ? METHOD_IDS.getEvents : METHOD_IDS.getAlarms;
-        let events;
-        try {
-            events = await this.executeInternalMethod(session, methodId);
-        } catch (error) {
-            if (!this.isUnknownNodeError(error)) {
-                throw error;
-            }
-
-            events = await this.executeStandardConditionRefresh(session, node.mode, msg || {});
-        }
+        const events = await this.executeStandardConditionRefresh(session, node.mode, msg || {});
         return this.addEventTypeNames(session, events);
     }
 
@@ -60,28 +45,6 @@ class OpcUaClientRetainedStateService {
             if (!event || typeof event !== "object" || !event.EventType) return event;
             return Object.assign({}, event, { EventTypeName: names.get(event.EventType) || null });
         });
-    }
-
-    async executeInternalMethod(session, methodId) {
-        const result = await session.call({ objectId: CONTROL_OBJECT_ID, methodId });
-
-        if (result.statusCode && result.statusCode.name !== "Good") {
-            throw new Error(result.statusCode.toString());
-        }
-
-        const raw = result.outputArguments && result.outputArguments[0]
-            ? result.outputArguments[0].value
-            : "[]";
-        if (Array.isArray(raw)) return raw;
-        if (typeof raw !== "string" || !raw.trim()) return [];
-
-        const parsed = JSON.parse(raw);
-        return Array.isArray(parsed) ? parsed : [];
-    }
-
-    isUnknownNodeError(error) {
-        const text = error && (error.message || error.toString()) || "";
-        return /BadNodeIdUnknown|BadMethodInvalid|BadNotImplemented/i.test(text);
     }
 
     async executeStandardConditionRefresh(session, mode = "getAlarms", msg = {}) {
@@ -198,7 +161,5 @@ class OpcUaClientRetainedStateService {
 }
 
 module.exports = {
-    OpcUaClientRetainedStateService,
-    CONTROL_OBJECT_ID,
-    METHOD_IDS
+    OpcUaClientRetainedStateService
 };

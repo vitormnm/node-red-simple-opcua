@@ -91,6 +91,7 @@ class OpcUaServerRuntime {
         await this.server.initialize();
 
         const addressSpace = this.server.engine.addressSpace;
+        addressSpace.installAlarmsAndConditionsService();
    
         this.initializeNamespaces(this.treeConfig);
 
